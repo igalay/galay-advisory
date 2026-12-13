@@ -72,7 +72,10 @@ def application(env, start_response):
             raise ValueError
     except (ValueError, RecursionError):
         return reply('400 Bad Request')
-    if not allow(env.get('REMOTE_ADDR','')):
+    ip = env.get('REMOTE_ADDR','')
+    if ip in ('127.0.0.1','::1'):
+        ip = env.get('HTTP_X_FORWARDED_FOR',ip).split(',')[-1].strip()
+    if not allow(ip):
         return reply('429 Too Many Requests')
     try:
         deliver(data)
