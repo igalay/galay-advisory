@@ -1,0 +1,118 @@
+"""Offline release checks. Run after build.py. Does not send messages."""
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlsplit, unquote
+import io
+import json
+import xml.etree.ElementTree as ET
+from unittest.mock import patch
+import inquiry
+
+root = Path(__file__).resolve().parent / 'dist'
+live = (root/'sitemap.xml').exists()
+targets = {}
+refs = []
+titles = set()
+descriptions = set()
+canonical = set()
+
+
+class Page(HTMLParser):
+    def __init__(self, path):
+        super().__init__()
+        self.path = path
+        self.ids = set()
+        self.h1 = 0
+        self.meta = {}
+        self.title = ''
+        self.schema = ''
+        self.current = None
+        self.canonical = None
+
+    def handle_starttag(self, tag, items):
+        attrs = dict(items)
+        if tag == 'title' or attrs.get('type') == 'application/ld+json':
+            self.current = tag
+        if tag == 'meta':
+            self.meta[attrs.get('name',attrs.get('property'))] = attrs.get('content')
+        if tag == 'h1':
+            self.h1 += 1
+        if attrs.get('rel') == 'canonical':
+            self.canonical = attrs['href']
+        if 'id' in attrs:
+            assert attrs['id'] not in self.ids, (self.path,attrs['id'])
+            self.ids.add(attrs['id'])
+        for attr in ('href','src'):
+            if attr in attrs:
+                url = urlsplit(attrs[attr])
+                if not url.scheme and not url.netloc:
+                    dest = (root/url.path.lstrip('/') if url.path.startswith('/') else
+                            self.path.parent/unquote(url.path) if url.path else self.path)
+                    if dest.is_dir():
+                        dest = dest/'index.html'
+                    refs.append((self.path,dest.resolve(),unquote(url.fragment)))
+
+    def handle_data(self, data):
+        if self.current == 'title':
+            self.title += data
+        if self.current == 'script':
+            self.schema += data
+
+    def handle_endtag(self,tag):
+        if tag == self.current:
+            self.current = None
+
+
+for file in root.rglob('*.html'):
+    doc = Page(file)
+    source = file.read_text()
+    doc.feed(source)
+    targets[file] = doc.ids
+    assert doc.h1 == 1 and doc.title and doc.title not in titles, file
+    titles.add(doc.title)
+    if file.name == '404.html':
+        assert 'noindex' in doc.meta['robots']
+        continue
+    assert doc.meta['description'] and doc.meta['description'] not in descriptions, file
+    descriptions.add(doc.meta['description'])
+    assert doc.canonical and doc.canonical not in canonical, file
+    canonical.add(doc.canonical)
+    assert doc.meta['og:url'] == doc.canonical
+    assert json.loads(doc.schema)['@graph']
+    assert ('noindex' in doc.meta['robots']) != live
+    assert 'тестовой форме' not in source and 'Тестовая форма' not in source
+assert len(targets) == 45
+for src,dest,fragment in refs:
+    assert dest.is_file() and root in dest.parents, (src,dest)
+    assert not fragment or fragment in targets[dest], (src,dest,fragment)
+if live:
+    urls = {e.text for e in ET.parse(root/'sitemap.xml').findall('.//{*}loc')}
+    assert urls == {u for u in canonical if u.startswith('https://igalay.com/')}
+    assert 'Sitemap:' in (root/'robots.txt').read_text()
+else:
+    assert 'Disallow: /' in (root/'robots.txt').read_text()
+print(len(targets),'pages,',len(refs),'local references OK')
+
+sample = dict(name='Тест',email='test@example.org',topic='NEGO',task='Проба',consent='yes')
+def request(origin='https://igalay.com', **changes):
+    body = json.dumps(dict(sample,**changes)).encode()
+    env = {'PATH_INFO':'/api/inquiry','REQUEST_METHOD':'POST','HTTP_ORIGIN':origin,
+           'CONTENT_TYPE':'application/json','CONTENT_LENGTH':str(len(body)),'wsgi.input':io.BytesIO(body)}
+    statuses = []
+    response = inquiry.application(env,lambda s,h:statuses.append(int(s[:3])))
+    assert json.loads(response[0])['accepted'] == (statuses[0] == 200)
+    return statuses[0]
+
+with patch('inquiry.smtplib.SMTP_SSL') as smtp, patch.dict('os.environ',{
+    'SMTP_USER':'fake','SMTP_PASSWORD':'fake','SMTP_HOST':'test.invalid','SMTP_FROM':'test@example.org'}):
+    assert request(consent='') == request(task=' ') == request(website='bot') == 400
+    assert request(topic='test\nBcc: test@example.org') == request(email='bad') == 400
+    assert request(origin='https://example.org') == 403
+    smtp.assert_not_called()
+    assert request() == 200
+    message = smtp.return_value.__enter__.return_value.send_message.call_args.args[0]
+    assert message['Reply-To'] == sample['email'] and message['To'] == 'evgeniy@igalay.com'
+    smtp.side_effect = OSError()
+    assert request() == 503
+    assert [request() for _ in range(4)] == [503,503,503,429]
+print('Inquiry validations, mock SMTP, failure and throttling OK')
