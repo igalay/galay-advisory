@@ -1,9 +1,15 @@
 // Execute against an offline build. Browser dependency versions are in QA.md.
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 (async()=>{
-  const browser=await chromium.launch({channel:'chrome'});
+  const browser=process.argv.includes('--webkit') ? await webkit.launch() : await chromium.launch({channel:'chrome'});
   const page=await browser.newPage();
+  const base=process.argv.includes('--webkit')?'https://preview.invalid/':'file://'+process.cwd()+'/dist/';
+  if (base.startsWith('https')) await page.route('**/*',r=>{
+    const url=new URL(r.request().url());
+    if(url.origin+'/'!==base)return r.abort();
+    return r.fulfill({path:'dist'+url.pathname});
+  });
   const pages=fs.readdirSync('dist',{recursive:true}).filter(f=>f.endsWith('.html'));
   const errors=[];
   page.on('pageerror',e=>errors.push([page.url(),e.message]));
@@ -11,7 +17,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
   for (const width of widths){
     await page.setViewportSize({width,height:900});
     for (const path of pages){
-      await page.goto('file://'+process.cwd()+'/dist/'+path);
+      await page.goto(base+path);
       const issues=await page.evaluate(async()=>{
         const images=[...document.images];
         for (const i of images) i.loading='eager';
