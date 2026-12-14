@@ -123,3 +123,7 @@ body .eduhero img{height:auto}
 .js #inquiry-form[hidden],.js .selector[hidden],.js .estimator[hidden]{display:block;visibility:hidden}
 .js .selector[hidden]{display:grid}
 @media(max-width:360px){.actions{gap:10px}.actions .button.editorial-primary{padding:12px;font-size:13px}.actions .editorial-secondary{font-size:12px}}
+
+#experience article+article{margin-top:26px;border-top:1px solid var(--rule);padding-top:26px}
+#experience h3{margin:0 0 8px}
+#experience p{margin:0;text-wrap:pretty}
