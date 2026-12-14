@@ -10,6 +10,8 @@ import subprocess
 parser = ArgumentParser()
 parser.add_argument('--production', action='store_true', help='Allow indexing at igalay.com')
 parser.add_argument('--smtp', action='store_true', help='Use same-origin POST /api/inquiry')
+parser.add_argument('--pdf-dir', type=Path, help='Directory containing an existing wp-content/ copy')
+parser.add_argument('--metrics', action='store_true', help='Enable same-origin aggregate counters')
 parser.add_argument('--pdf', action='store_true', help='Bundle the linked public WordPress PDFs')
 args = parser.parse_args()
 root = Path(__file__).resolve().parent
@@ -27,8 +29,8 @@ notes = json.loads((root/'notes.json').read_text(encoding='utf8'))
 urls = []
 organization = {'@type':'Organization','@id':origin+'/#company','name':'GALAY ADVISORY',
     'url':origin+'/', 'logo':origin+'/assets/mark.png','telephone':'+375296920617',
-    'email':'evgeniy@igalay.com','founder':{'@type':'Person','name':'Евгений Галай'}}
-services = {'consult.html','education.html','ai.html','audit.html','pilot.html','learn.html'}
+    'email':'evgeniy@igalay.com','founder':{'@type':'Person','@id':origin+'/about.html#founder','name':'Евгений Галай'}}
+services = {'interim.html','inventory.html','sales.html','consult.html','education.html','ai.html','audit.html','pilot.html','learn.html'}
 
 def make_note(note):
     base = (root/'about.html').read_text()
@@ -68,6 +70,14 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
     mirror = path.startswith('ai/')
     program = path.startswith('programs/')
     url = (ai_origin+'/'+path[3:] if mirror else origin+'/'+path).removesuffix('index.html')
+    if path in {'sales.html','inventory.html','interim.html'}:
+        terms = {
+            'sales.html':('Что нужно для оценки стоимости аудита?', 'Расскажите, сколько продавцов в отделе, какие каналы продаж используете и как ведёте сделки. На стоимость влияют число каналов, объём выборки и необходимость интервью. Состав работ и цену согласуем до начала аудита.'),
+            'inventory.html':('С чего начать разбор запасов?', 'Выберите одну товарную группу с регулярными продажами. Сначала обсудим условия закупки и срок доставки. Затем согласуем период для сравнения и формат обезличенных данных.'),
+            'interim.html':('Как согласуем срок и стоимость?', 'Определим, сколько дней в неделю требуется руководитель, какие решения он принимает лично и по каким критериям завершит работу. Эти условия согласуем до выхода в компанию.')
+        }
+        question,answer = terms[path]
+        text = text.replace('<a class="more"',f'<section class="split"><h2>{question}</h2><div><p>{answer}</p></div></section><a class="more"',1)
     title = unescape(re.search(r'<title>(.*?)</title>',text).group(1))
     desc = unescape(re.search(r'<meta name="description" content="([^"]*)"',text).group(1))
     if not args.production:
@@ -78,18 +88,45 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
             '<p class="source-note">Уточните даты и стоимость до записи. Для корпоративной группы согласуем программу и условия отдельно.</p>',text)
         text = text.replace('https://igalay.com/o-trenere/',prefix+'about.html')
         text = re.sub(r'<a href="http://ideabank.by/"[^>]*>(.*?)</a>',r'\1',text)
-        if args.pdf:
+        if args.pdf or args.pdf_dir:
             for link in set(re.findall(r'https://igalay[.]com/wp-content/uploads/[a-z0-9_./-]+[.]pdf',text)):
                 relative = link.removeprefix(origin+'/')
                 dest = out / relative
                 if '..' in Path(relative).parts:
                     raise ValueError(relative)
                 dest.parent.mkdir(parents=True,exist_ok=True)
-                if not dest.exists():
+                if args.pdf_dir:
+                    shutil.copyfile(args.pdf_dir / relative, dest)
+                elif not dest.exists():
                     subprocess.run(['curl','-fsSL','--retry','2','--proto','=https','--max-time','40',link,'-o',str(dest)],check=True)
                 if not dest.read_bytes().startswith(b'%PDF-'):
                     raise ValueError(link)
                 text = text.replace(link, prefix+relative)
+    if program:
+        text = text.replace('Просто нажмите «Записаться» — в Telegram вы получите информацию о дальнейших шагах.',
+            'Выберите вариант участия и нажмите «Обсудить участие». Укажите число участников и удобные даты. Ответ придёт на ваш email. Запись подтверждаем после согласования условий.')
+        jumps = []
+        for section,label in [('target','Для кого'),('plan','Программа'),('methods','Методы'),
+                              ('price','Стоимость'),('faq','Вопросы'),('about','Тренер')]:
+            match = f'class="section {section}-section"'
+            if match in text:
+                text = text.replace(match,match+f' id="course-{section}"',1)
+                jumps.append(f'<a href="#course-{section}">{label}</a>')
+        marker = '<div class="program-wrap">'
+        if marker not in text:
+            marker = '<div class="card">'
+        text = text.replace(marker,'<nav class="program-nav" aria-label="Разделы программы">'+
+                            ''.join(jumps)+'</nav>'+marker,1)
+    text = text.replace('class="tablewrap"', 'class="tablewrap" tabindex="0" role="region" aria-label="Таблица сравнения с горизонтальной прокруткой"')
+    text = text.replace('<th></th>','<th scope="col">Параметр</th>')
+    first_section = text.find('<h2')
+    if first_section < 0:
+        first_section = len(text)
+    text = text[:first_section].replace('<h3','<h2').replace('</h3>','</h2>') + text[first_section:]
+    if args.metrics and args.production:
+        text = text.replace('</head>','<meta name="metrics" content="/api/metrics"></head>')
+        if path == 'privacy.html':
+            text = text.replace('Тест подбора формата', 'Сайт считает просмотры разделов, использование расчётов и обращения по дням. Счётчики не содержат идентификаторов посетителей, адресов электронной почты, текста заявок или введённых чисел. Тест подбора формата')
     if path == 'contact.html' and args.smtp:
         text = text.replace('id="inquiry-form"', 'id="inquiry-form" data-endpoint="/api/inquiry"')
     text = text.replace('GALAY ADVISORY — управленческий консалтинг. Помогаем собственникам развивать бизнес и проводим изменения вместе с их командами.',
@@ -104,7 +141,29 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         item = {'@type':'Course' if program else 'Service','name':title,'description':desc,
                 'url':url,'provider':{'@id':organization['@id']}}
         schema['@graph'].append(item)
-    tags = [f'<link rel="canonical" href="{url}">',
+    if path == 'about.html':
+        schema['@graph'].append({'@type':'Person','@id':url+'#founder','name':'Евгений Галай',
+            'url':url,'jobTitle':'Основатель GALAY ADVISORY','image':origin+'/assets/galay-802x638.jpg',
+            'worksFor':{'@id':organization['@id']}})
+    if path != 'index.html' and not mirror:
+        trail = [('Главная',origin+'/')]
+        if program or slug in notes:
+            trail.append(('Обучение',origin+'/education.html'))
+        elif path in ('abw.html','alterini.html','report.html'):
+            trail.append(('Проекты',origin+'/projects.html'))
+        elif path in ('sales.html','inventory.html','interim.html'):
+            trail.append(('Консалтинг',origin+'/consult.html'))
+        elif path in ('pilot.html','audit.html','learn.html'):
+            trail.append(('GALAY AI',origin+'/ai.html'))
+        trail.append((title,url))
+        schema['@graph'].append({'@type':'BreadcrumbList','itemListElement':[
+            {'@type':'ListItem','position':pos,'name':name,'item':link}
+            for pos,(name,link) in enumerate(trail,1)]})
+    if slug in notes:
+        schema['@graph'].append({'@type':'Article','headline':notes[slug]['title'],
+                                  'author':{'@id':organization['@id']},'url':url})
+    tags = [f'<link rel="stylesheet" href="{prefix}assets/practice.css">',
+            f'<link rel="canonical" href="{url}">',
             f'<link rel="icon" href="{prefix}assets/mark.png">',
             '<meta name="referrer" content="strict-origin-when-cross-origin">']
     for key,value in {'type':'article' if slug in notes or '/article-' in path else 'website','title':title,
@@ -113,6 +172,8 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         tags.append(f'<meta property="og:{key}" content="{escape(value)}">')
     tags.append('<meta name="twitter:card" content="summary_large_image">')
     tags.append('<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False).replace('<',r'\u003c')+'</script>')
+    if path == 'index.html':
+        tags.append('<link rel="preload" href="assets/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>')
     text = text.replace('</head>','\n'.join(tags)+'</head>')
     target.write_text(text,encoding='utf8')
 
