@@ -1,6 +1,26 @@
 const toggle=document.querySelector('.menu-toggle');
 const nav=document.querySelector('#main-nav');
-if(toggle&&nav){toggle.hidden=false;document.documentElement.classList.add('js');toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!open));nav.classList.toggle('is-open',!open);});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&nav.classList.contains('is-open')){toggle.setAttribute('aria-expanded','false');nav.classList.remove('is-open');toggle.focus();}});}
+if (toggle && nav) {
+  document.documentElement.classList.add('js');
+  toggle.hidden = false;
+  const setMenu = open => {
+    toggle.setAttribute('aria-expanded',String(open));
+    toggle.textContent = open ? 'Закрыть' : 'Меню';
+    nav.classList.toggle('is-open',open);
+  };
+  toggle.addEventListener('click',()=>setMenu(!nav.classList.contains('is-open')));
+  document.addEventListener('keydown',event=>{
+    if (event.key==='Escape' && nav.classList.contains('is-open')) {
+      setMenu(false);
+      toggle.focus();
+    }
+  });
+  document.addEventListener('click',e=>{
+    if (nav.classList.contains('is-open') && !toggle.contains(e.target)
+        && (!nav.contains(e.target) || e.target.closest('a'))) setMenu(false);
+  });
+  matchMedia('(max-width:1024px)').addEventListener('change',()=>setMenu(false));
+}
 
 // Only the public programme title / offer is carried over to the contact page.
 function prepareContact(link) {
@@ -41,7 +61,12 @@ if (form) {
   if (Object.hasOwn(examples,source)) field('task').placeholder = examples[source];
   if (topic && /открытая группа|открытую группу|лист ожидания/i.test(topic)) {
     field('task').placeholder = 'Сколько мест вам нужно? Есть ли вопросы по участию?';
-    document.querySelector('.inquiry div .hint').textContent = 'Укажите число участников. Евгений уточнит наличие мест и условия записи.';
+    const hint = document.createElement('p');
+    hint.className='hint';
+    hint.id='enrol-hint';
+    hint.textContent='Евгений уточнит наличие мест и условия записи.';
+    field('task').after(hint);
+    field('task').setAttribute('aria-describedby',hint.id);
   }
   const send = form.querySelector('[type=submit]');
   const status = document.querySelector('#form-status');
@@ -56,6 +81,7 @@ if (form) {
   form.oninput = event => {
     event.target.setCustomValidity('');
     status.textContent = '';
+    delete form.dataset.state;
     backup.hidden = true;
   };
   document.querySelector('#copy').onclick = async () => {
@@ -92,6 +118,7 @@ if (form) {
     const message = data.task + '\n\n' + data.name + '\n' + data.reply;
     draft.value = data.topic + '\n\n' + message;
     if (!direct) {
+      form.dataset.state='draft';
       backup.hidden = false;
       status.textContent = 'Предпросмотр. Заявка не отправлена. Скопируйте текст для Telegram.';
       countEvent('draft');
@@ -99,6 +126,8 @@ if (form) {
     }
     form.querySelectorAll('input,textarea').forEach(input=>input.disabled=true);
     send.disabled = true;
+    form.dataset.state='pending';
+    send.textContent='Отправляем…';
     status.textContent = 'Отправляем…';
     const controller = new AbortController();
     const timer = setTimeout(()=>controller.abort(),20000);
@@ -106,11 +135,13 @@ if (form) {
       const result = await fetch(direct,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:controller.signal});
       if (!result.ok || (await result.json()).accepted !== true) throw Error();
       form.reset();
+      form.dataset.state='sent';
       backup.hidden = true;
       draft.value = '';
       status.textContent = 'Telegram принял заявку для Евгения. Евгений свяжется с вами по указанному контакту.';
       document.dispatchEvent(new CustomEvent('galay:inquiry'));
     } catch {
+      form.dataset.state='failed';
       countEvent('failed');
       status.textContent = 'Отправку подтвердить не удалось. Напишите Евгению напрямую или позвоните.';
       backup.hidden = false;
@@ -118,6 +149,7 @@ if (form) {
       clearTimeout(timer);
       form.querySelectorAll('input,textarea').forEach(input=>input.disabled=false);
       send.disabled = false;
+      send.textContent='Отправить заявку';
     }
   };
 }

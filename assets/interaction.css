@@ -1,0 +1,58 @@
+/* GALAY: the hand-drawn accent follows the last word. */
+:root{--enter:cubic-bezier(.23,1,.32,1)}
+body #main .cover h1{font-size:clamp(2.8rem,6.25vw,5.7rem);line-height:1;letter-spacing:-.055em;margin-bottom:.46em}
+body #main .cover .pitch{max-width:46ch;text-wrap:pretty}
+body #main .signature{position:relative;display:inline-block;color:inherit;white-space:nowrap}
+.signature:after{
+  content:"";position:absolute;pointer-events:none;left:0;width:100%;top:105%;height:.18em;
+  background:var(--ocean);mask:url(course/decor-3.svg) center/100% 100% no-repeat
+}
+#main .opening .signature,#main .eduhero .signature{color:var(--ocean)}
+.education-art{position:relative;isolation:isolate;padding:9% 8%}
+.education-art:before{content:"";position:absolute;inset:0 3%;background:var(--wash);z-index:-1;border-radius:48% 52% 48% 52%;transform:rotate(-9deg)}
+.education-art img{display:block;transform:rotate(-4deg);mix-blend-mode:multiply}
+body #main .eduhero h1{font-size:clamp(2.125rem,4.5vw,4rem);margin-bottom:.6em}
+#main .ask-platon{margin-top:26px;padding:22px 0 0;border-top:1px solid #aecbd9;font-size:var(--minor)}
+#main .ask-platon p{margin:8px 0 10px;font-size:var(--minor);line-height:1.5}
+#main .ask-platon a{display:inline-block;color:#005c85;font-weight:740;text-underline-offset:5px}
+#main .ask-platon span{display:inline-block}
+#inquiry-form #form-status:not(:empty){margin:14px 0 0;background:#fff;padding:14px 16px;border-left:3px solid var(--ocean)}
+#inquiry-form[data-state="failed"] #form-status{border-color:var(--site-accent)}
+#inquiry-form[data-state="sent"] #form-status{border-color:#167049;color:#115439}
+#inquiry-form[data-state="pending"] [type=submit]{cursor:progress}
+#inquiry-form :is(input,textarea):focus-visible{outline:2px solid var(--ocean);outline-offset:2px}
+#main .programs img{border-radius:8px}
+@media(max-width:760px){
+  body #main .cover h1{font-size:clamp(2.6rem,13vw,4.6rem)}
+  body #main .eduhero h1{font-size:clamp(2rem,10vw,3.8rem)}
+  .education-art{width:min(84%,360px);margin:0 auto;padding:7%}
+  #main .inquiry .ask-platon{padding-top:12px;margin-top:12px}
+  #main .ask-platon :is(strong,p){display:none}
+}
+@media(max-width:1024px){
+  .js header .menu-toggle{display:flex;gap:9px;align-items:center;justify-content:center;min-height:44px;padding-inline:12px}
+  .menu-toggle:after{content:"";width:16px;height:8px;border-block:2px solid currentColor}
+  .menu-toggle[aria-expanded=true]:after{height:16px;border:0;background:linear-gradient(45deg,transparent 44%,currentColor 45% 55%,transparent 56%),linear-gradient(-45deg,transparent 44%,currentColor 45% 55%,transparent 56%)}
+}
+@media(max-width:365px){.js header .menu-toggle{padding-inline:9px}.menu-toggle:after{display:none}}
+@media(prefers-reduced-motion:no-preference){
+  .signature:after{animation:write-accent .55s .1s var(--enter) backwards}
+  @keyframes write-accent{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+  @keyframes appear{from{transform:translateY(-6px)}}
+  @keyframes panel-in{from{transform:translateX(7px)}}
+  #main .interactive .advice:not([hidden]),#main .expanded .plan-item-content,
+  body #main details[open]>:not(summary){animation-duration:.2s;animation-timing-function:var(--enter)}
+  #main .hero-slider .slide:not([hidden]),#main [data-tabs].ready [role=tabpanel]:not([hidden]){animation:panel-in .22s var(--enter)}
+  #recommend:not(:empty),#inquiry-form[data-state] #form-status:not(:empty),#backup:not([hidden]){animation:appear .18s var(--enter)}
+  .js header nav.is-open{animation:appear .19s var(--enter);transform-origin:top}
+  #main :is(a.button,button.button,.btn,.expand-plan,.client-buttons button),.menu-toggle{transition:scale .14s var(--enter)}
+  #main :is(a.button,button.button,.btn,.expand-plan,.client-buttons button):active,.menu-toggle:active{scale:.975}
+  #main .programs img,#main .ask-platon span{transition:transform .23s var(--enter)}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  #main .programs a:hover img{transform:translateY(-4px) rotate(-1deg)}
+  #main .ask-platon a:hover span{transform:translate(2px,-2px)}
+  header #main-nav a:not(.contact){position:relative}
+  header #main-nav a:not(.contact,[aria-current=page]):after{content:"";position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--ocean);transform:scaleX(0);transform-origin:left;transition:transform .18s var(--enter)}
+  header #main-nav a:not(.contact,[aria-current=page]):hover:after{transform:scaleX(1)}
+}
