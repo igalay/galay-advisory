@@ -2,23 +2,26 @@ const toggle=document.querySelector('.menu-toggle');
 const nav=document.querySelector('#main-nav');
 if(toggle&&nav){toggle.hidden=false;document.documentElement.classList.add('js');toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!open));nav.classList.toggle('is-open',!open);});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&nav.classList.contains('is-open')){toggle.setAttribute('aria-expanded','false');nav.classList.remove('is-open');toggle.focus();}});}
 
-// Only pass the public page title / offer, never visitor details.
-document.addEventListener('click', event => {
-  const link = event.target.closest('main a[href*="contact.html"]');
-  if (!link) return;
+// Only the public programme title / offer is carried over to the contact page.
+function prepareContact(link) {
+  if (!link || link.dataset.fixed || location.pathname.endsWith('/contact.html')) return;
   const url = new URL(link.href);
+  const heading = document.querySelector('h1')?.innerText.replace(/\s+/g,' ').trim() || '';
   const offer = link.closest('.price-item')?.querySelector('.price-item-title')?.textContent.trim()
     || link.closest('.ai-content .card')?.querySelector('h2,h3')?.textContent.trim()
     || link.closest('.ai-content section')?.querySelector('h2')?.textContent.trim();
-  const label = (offer || link.textContent).trim().replace(/\s+/g,' ');
-  const heading = document.querySelector('h1')?.innerText.replace(/\s+/g,' ');
-  const topic = document.querySelector('.cover') ? 'Задача для GALAY ADVISORY' :
-    (document.querySelector('.quiz-result') ? 'GALAY AI — '+heading :
-    (heading + ' — ' + label)).slice(0,120);
-  url.searchParams.set('from', sectionName());
-  url.searchParams.set('topic', topic.replace(/\s+/g,' '));
-  link.href = url;
-});
+  const label = link.dataset.topic || offer || link.textContent.trim();
+  let topic = heading+' — '+label;
+  if (link.closest('header')) topic = heading;
+  if (document.querySelector('.cover')) topic = 'Задача для GALAY ADVISORY';
+  if (document.querySelector('.quiz-result')) topic = 'GALAY AI — '+heading;
+  if (sectionName()==='education' && link.dataset.topic) topic = link.dataset.topic;
+  url.searchParams.set('from',sectionName());
+  url.searchParams.set('topic',topic.replace(/\s+/g,' ').slice(0,120));
+  link.href=url;
+}
+document.querySelectorAll('a[href*="contact.html"]').forEach(prepareContact);
+document.addEventListener('click',e=>prepareContact(e.target.closest('a[href*="contact.html"]')));
 const form = document.querySelector('#inquiry-form');
 if (form) {
   const field = key => form.elements.namedItem(key);
@@ -36,6 +39,10 @@ if (form) {
     projects:'Что в вашей компании происходит похожим образом?'
   };
   if (Object.hasOwn(examples,source)) field('task').placeholder = examples[source];
+  if (topic && /открытая группа|открытую группу|лист ожидания/i.test(topic)) {
+    field('task').placeholder = 'Сколько мест вам нужно? Есть ли вопросы по участию?';
+    document.querySelector('.inquiry div .hint').textContent = 'Укажите число участников. Евгений уточнит наличие мест и условия записи по почте.';
+  }
   field('email').pattern = '.+@.+[.][a-zA-Z]{2,63}';
   field('email').title = 'Например, name@company.by';
   const send = form.querySelector('[type=submit]');
@@ -46,7 +53,7 @@ if (form) {
   form.hidden = false;
   if (direct) {
     send.textContent = 'Отправить заявку';
-    document.querySelector('#delivery').textContent = 'Используем ваше имя, адрес и описание задачи для ответа на обращение.';
+    document.querySelector('#delivery').textContent = 'Отправим Евгению в Telegram ваше имя, email, тему и описание задачи.';
   }
   form.oninput = event => {
     event.target.setCustomValidity('');
@@ -56,7 +63,7 @@ if (form) {
   document.querySelector('#copy').onclick = async () => {
     try {
       await navigator.clipboard.writeText(draft.value);
-      status.textContent = 'Письмо скопировано. Вставьте его в сообщение для evgeniy@igalay.com.';
+      status.textContent = 'Заявка скопирована. Можно вставить её в чат с Платоном.';
     } catch {
       draft.focus();
       draft.select();
@@ -79,9 +86,8 @@ if (form) {
     draft.value = data.topic + '\n\n' + message;
     if (!direct) {
       backup.hidden = false;
-      status.textContent = 'Если почта не открылась, скопируйте текст ниже.';
+      status.textContent = 'Предпросмотр. Заявка не отправлена. Скопируйте текст для Telegram.';
       countEvent('draft');
-      location.href = 'mailto:evgeniy@igalay.com?subject=' + encodeURIComponent(data.topic) + '&body=' + encodeURIComponent(message);
       return;
     }
     form.querySelectorAll('input,textarea').forEach(input=>input.disabled=true);
@@ -95,7 +101,7 @@ if (form) {
       form.reset();
       backup.hidden = true;
       draft.value = '';
-      status.textContent = 'Почтовый сервер принял заявку. Ответ придёт на указанный email.';
+      status.textContent = 'Telegram принял заявку для Евгения. Ответ придёт на указанный email.';
       document.dispatchEvent(new CustomEvent('galay:inquiry'));
     } catch {
       countEvent('failed');
