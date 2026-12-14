@@ -13,6 +13,7 @@ parser.add_argument('--smtp', action='store_true', help='Use same-origin POST /a
 parser.add_argument('--pdf-dir', type=Path, help='Directory containing an existing wp-content/ copy')
 parser.add_argument('--metrics', action='store_true', help='Enable same-origin aggregate counters')
 parser.add_argument('--pdf', action='store_true', help='Bundle the linked public WordPress PDFs')
+parser.add_argument('--optimize',action='store_true', help='Optimize image copies with node and sharp')
 args = parser.parse_args()
 root = Path(__file__).resolve().parent
 out = root / 'dist'
@@ -25,6 +26,8 @@ for directory in ('programs','ai'):
 if out.exists():
     shutil.rmtree(out)
 shutil.copytree(root/'assets', out/'assets')
+if args.optimize:
+    subprocess.run(['node',str(root/'optimize.cjs')],check=True)
 notes = json.loads((root/'notes.json').read_text(encoding='utf8'))
 urls = []
 organization = {'@type':'Organization','@id':origin+'/#company','name':'GALAY ADVISORY',
@@ -172,9 +175,32 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         tags.append(f'<meta property="og:{key}" content="{escape(value)}">')
     tags.append('<meta name="twitter:card" content="summary_large_image">')
     tags.append('<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False).replace('<',r'\u003c')+'</script>')
+    if path == 'education.html':
+        tags.append('<link rel="preload" href="assets/punk.svg" as="image" fetchpriority="high">')
     if path == 'index.html':
         tags.append('<link rel="preload" href="assets/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>')
     text = text.replace('</head>','\n'.join(tags)+'</head>')
+    # Reserve mobile navigation and media geometry before deferred scripts run.
+    text = text.replace('<meta charset="utf-8">','<meta charset="utf-8"><script>document.documentElement.classList.add("js")</script>',1)
+    sizes = {'mark.png':(222,264),'education-transparent.png':(142,180),'ai.svg':(282,278),
+             'galay-802x638.jpg':(802,638),'punk.svg':(556,260)}
+    def image_attrs(match):
+        tag = match.group()
+        file = re.search(r'src="[^"]*/([^"/]+)"',tag)
+        if not file:
+            return tag
+        file = file[1]
+        if file in sizes and 'width=' not in tag:
+            w,h = sizes[file]
+            tag = tag.replace('<img ', f'<img width="{w}" height="{h}" ',1)
+        if file == 'punk.svg':
+            tag = tag.replace('<img ','<img fetchpriority="high" ',1)
+        elif file.startswith('p-') and 'loading=' not in tag:
+            tag = tag.replace('<img ','<img loading="lazy" decoding="async" ',1)
+        if args.optimize and (out/'assets'/(file+'.webp')).is_file():
+            tag = tag.replace('/'+file+'"','/'+file+'.webp"')
+        return tag
+    text = re.sub(r'<img [^>]*>',image_attrs,text)
     target.write_text(text,encoding='utf8')
 
 (out/'robots.txt').write_text('User-agent: *\n'+('Allow: /\nSitemap: '+origin+'/sitemap.xml\n'
