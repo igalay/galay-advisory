@@ -2,6 +2,7 @@
 from collections import deque
 from email.message import EmailMessage
 import json
+import counters
 import hashlib
 import os
 import re
@@ -45,7 +46,8 @@ def application(env, start_response):
         start_response(status, [('Content-Type','application/json'), ('Cache-Control','no-store')])
         return [json.dumps({'accepted': status.startswith('2')}).encode()]
 
-    if env.get('PATH_INFO') != '/api/inquiry':
+    path = env.get('PATH_INFO')
+    if path not in ('/api/inquiry','/api/metrics'):
         return reply('404 Not Found')
     if env.get('REQUEST_METHOD') != 'POST':
         return reply('405 Method Not Allowed')
@@ -58,6 +60,9 @@ def application(env, start_response):
         if not 0 < length <= 16384:
             return reply('413 Payload Too Large')
         payload = json.loads(env['wsgi.input'].read(length))
+        if path == '/api/metrics':
+            code = counters.record(payload)
+            return reply({200:'200 OK',400:'400 Bad Request',503:'503 Service Unavailable'}[code])
         if not isinstance(payload,dict) or payload.get('website') or payload.get('consent') != 'yes':
             raise ValueError
         data = {}
