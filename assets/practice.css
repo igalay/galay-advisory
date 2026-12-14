@@ -114,3 +114,12 @@ body main .ai-content .tablewrap:focus-visible{outline:3px solid #006e9d}
 body main .btn:disabled,body main button:disabled{cursor:wait;opacity:.72}
 @media(min-width:1101px){body main .programs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:760px){.selector select{white-space:normal;height:auto}.story h1{hyphens:auto}}
+header .family a img{width:auto;object-fit:contain}
+body .footer .footer-brand img{object-fit:contain}
+body .eduhero img{height:auto}
+.cover figure:before{transform:none;inset:4% 1% 9%;border-radius:57% 43% 56% 44%}
+@media(min-width:420px){.cover figure:before{transform:rotate(-10deg)}}
+@media(max-width:1024px){.js header .menu-toggle[hidden]{display:block;visibility:hidden}}
+.js #inquiry-form[hidden],.js .selector[hidden],.js .estimator[hidden]{display:block;visibility:hidden}
+.js .selector[hidden]{display:grid}
+@media(max-width:360px){.actions{gap:10px}.actions .button.editorial-primary{padding:12px;font-size:13px}.actions .editorial-secondary{font-size:12px}}
