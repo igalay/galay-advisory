@@ -121,16 +121,20 @@ def request(origin='https://igalay.com', **changes):
     assert json.loads(response[0])['accepted'] == (statuses[0] == 200)
     return statuses[0]
 
-with patch('inquiry.smtplib.SMTP_SSL') as smtp, patch.dict('os.environ',{
-    'SMTP_USER':'fake','SMTP_PASSWORD':'fake','SMTP_HOST':'test.invalid','SMTP_FROM':'test@example.org'}):
+with patch('telegram_api.http.client.HTTPSConnection') as api, patch.dict('os.environ',{
+    'GALAY_BOT_TOKEN':'1:test','GALAY_OWNER_ID':'42'}):
     assert request(consent='') == request(task=' ') == request(website='bot') == 400
     assert request(topic='test\nBcc: test@example.org') == request(email='bad') == 400
     assert request(origin='https://example.org') == 403
-    smtp.assert_not_called()
+    api.assert_not_called()
+    response=api.return_value.getresponse.return_value
+    response.status=200
+    response.read.return_value=b'{"ok":true,"result":{"chat":{"id":42}}}'
     assert request() == 200
-    message = smtp.return_value.__enter__.return_value.send_message.call_args.args[0]
-    assert message['Reply-To'] == sample['email'] and message['To'] == 'evgeniy@igalay.com'
-    smtp.side_effect = OSError()
+    body=json.loads(api.return_value.request.call_args.args[2])
+    assert body['chat_id']=='42' and sample['email'] in body['text']
+    response.read.return_value=b'{"ok":false}'
     assert request() == 503
+    api.side_effect = OSError()
     assert [request() for _ in range(4)] == [503,503,503,429]
-print('Inquiry validations, mock SMTP, failure and throttling OK')
+print('Inquiry validations, mock Telegram, failure and throttling OK')
