@@ -29,7 +29,18 @@ const assert=require('node:assert/strict');
           const panel=p.locator('.advice:visible');
           assert.equal(await panel.count(),1);
           assert.equal(await panel.getAttribute('id'),await b.getAttribute('aria-controls'));
-          assert.equal(await panel.locator('li a').count(),3);
+          assert.equal(await panel.locator('li a strong').count(),3);
+          assert.equal(await panel.locator('h4').innerText(),'Подходящие услуги');
+          if(i===4 && [390,1440].includes(width)){
+            for(const [j,name] of ['Стратегическая сессия','Сравнение стратегий роста','Сопровождение стратегии'].entries()){
+              await panel.locator('li a').nth(j).click();
+              await p.locator('[data-topic="'+name+'"]').first().click();
+              assert.equal(await p.inputValue('#topic'),name);
+              await p.goBack();
+              await p.goBack();
+              await p.waitForSelector('#answer-strategy:visible');
+            }
+          }
           assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
           const topic=await panel.locator('.button').getAttribute('data-topic');
           assert.ok((await b.innerText()).includes(topic));

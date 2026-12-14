@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory() as tmp, make_server('127.0.0.1',0,inquiry.app
         api.return_value.request.assert_called_once()
         msg=json.loads(api.return_value.request.call_args.args[2])
         assert msg['chat_id']=='42' and '@example_user' in msg['text']
-        assert 'NEGO — Gold' in msg['text'] and 'Тестовое обращение' in msg['text']
+        assert 'NEGO — Корпоративное обучение' in msg['text'] and 'Тестовое обращение' in msg['text']
     http.shutdown()
     with sqlite3.connect(db) as conn:
         rows=conn.execute('select section,event,n from counts').fetchall()

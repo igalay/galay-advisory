@@ -40,7 +40,7 @@ urls = []
 organization = {'@type':'Organization','@id':origin+'/#company','name':'GALAY ADVISORY',
     'url':origin+'/', 'logo':origin+'/assets/mark.png','telephone':'+375296920617',
     'email':'evgeniy@igalay.com','founder':{'@type':'Person','@id':origin+'/about.html#founder','name':'Евгений Галай'}}
-services = {'interim.html','inventory.html','sales.html','consult.html','education.html','ai.html','audit.html','pilot.html','learn.html'}
+services = {'strategy.html','interim.html','inventory.html','sales.html','consult.html','education.html','ai.html','audit.html','pilot.html','learn.html'}
 
 def make_note(note):
     base = (root/'about.html').read_text()
@@ -113,10 +113,7 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
                     raise ValueError(link)
                 text = text.replace(link, prefix+relative)
     if program:
-        text = text.replace('Просто нажмите «Записаться» — в Telegram вы получите информацию о дальнейших шагах.',
-            'Выберите вариант участия и нажмите «Обсудить участие». Укажите число участников и удобные даты. Ответ придёт на ваш email. Запись подтверждаем после согласования условий.')
-        text = text.replace('Выберите вариант участия и нажмите «Обсудить участие». Укажите число участников и удобные даты. Ответ придёт на ваш email. Запись подтверждаем после согласования условий.', 'Выберите дату открытой группы и нажмите «Записаться». Если дат пока нет, оставьте запрос на следующий набор. Для отдельного тренинга выберите «Заказать для компании». Участие подтверждаем после согласования условий.')
-        text = text.replace('Уточните даты и стоимость до записи. Для корпоративной группы согласуем программу и условия отдельно.', 'Цены указаны для открытой группы. Перед записью уточните стоимость участия. Для вашей компании подготовим отдельное предложение.')
+        text = text.replace('Уточните даты и стоимость до записи. Для корпоративной группы согласуем программу и условия отдельно.', 'Открытая группа. Стоимость указана за одного участника.')
         text = re.sub(r'<div class="faq-item"><h3 class="faq-item-title">(.*?)</h3><div class="faq-item-content">(.*?)</div></div>',
                       r'<details><summary>\1</summary><div class="answer">\2</div></details>',text,flags=re.S)
         if 'faq-item-title' in text or '<details>' not in text:
@@ -128,13 +125,25 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
                         ('ЕВГЕНИЙ ГАЛАЙ','Евгений Галай'),('БОЛЬШЕ О ТРЕНЕРЕ','Больше о тренере'),
                         ('СКАЧАТЬ В PDF','Скачать программу в PDF')]:
             text=text.replace('>'+old+'<','>'+new+'<')
-        actions = ('<div class="card-footer course-actions"><a class="btn" href="#calendar">Открытая группа</a>'
-                   '<a href="../../contact.html" data-topic="Заказать для компании">Заказать для компании</a></div>')
+        offer=re.search(r'<details><summary>Публичная оферта</summary><div class="answer">(.*?)</div></details>',text,re.S)
+        if offer:
+            text=text.replace('Стоимость указана за одного участника.</p>', 'Стоимость указана за одного участника.</p>'+offer[1],1)
+        corporate_faq = {
+            'Как записаться на тренинг?': ('Как рассчитать стоимость обучения?', 'Укажите число участников, город, желаемые даты и задачу команды. Евгений предложит формат и рассчитает стоимость для вашей компании.'),
+            'Что делать, если тренинг мне не подошёл?': ('Как подготовиться к тренингу?', 'Выберите один-два рабочих примера, которые хотите разобрать. Уберите имена клиентов и конфиденциальные данные.'),
+            'Когда будут проходить занятия?': ('Как согласовать расписание?', 'Укажите удобные дни и часы в заявке. Согласуем график занятий с руководителем команды.'),
+            'Публичная оферта': ('Как выбрать программу?', 'Опишите ситуацию, в которой сотрудникам нужна помощь. Евгений подскажет, какую программу выбрать и что отработать на тренинге.')
+        }
+        for old,(question,answer) in corporate_faq.items():
+            text=re.sub('<details><summary>'+re.escape(old)+'</summary>.*?</details>',
+                f'<details><summary>{question}</summary><div class="answer"><p>{answer}</p></div></details>',text,flags=re.S)
+        actions = ('<div class="card-footer course-actions"><a class="btn" href="../../contact.html" data-topic="Корпоративное обучение">Заказать для компании</a>'
+                   '<a href="#calendar" data-open-group hidden>Открытая группа</a></div>')
         if '<div class="card-footer">' in text:
             text=re.sub(r'<div class="card-footer">.*?</div>',actions,text,count=1)
         else:
             text=re.sub(r'(<div class="card-text">.*?</div>)',lambda m:m.group()+actions,text,count=1)
-        text=text.replace('<div class="section target-section"',f'<section class="schedule" id="calendar" data-calendar="{slug}"><h2>Открытая группа</h2><a href="../../contact.html" data-topic="Открытая группа">Уточнить даты →</a></section><div class="section target-section"',1)
+        text=text.replace('<div class="section target-section"',f'<section class="schedule" id="calendar" data-calendar="{slug}" hidden></section><div class="section target-section"',1)
         text = course.layout(text,slug)
         jumps = []
         for section,label in [('target','Для кого'),('plan','Программа'),('methods','Методы'),
@@ -143,6 +152,13 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
             if match in text:
                 text = text.replace(match,match+f' id="course-{section}"',1)
                 jumps.append(f'<a href="#course-{section}">{label}</a>')
+        price = '<div class="section price-section" id="course-price">'
+        if price not in text:
+            raise ValueError(path)
+        text=text.replace(price, '<section id="course-price" class="company-quote"><h2>Корпоративное обучение</h2>'
+            '<p>Стоимость зависит от формата и числа участников. Расскажите, чему хотите научить команду, где и когда планируете тренинг.</p>'
+            '<a class="btn" href="../../contact.html" data-topic="Корпоративное обучение">Запросить расчёт</a></section>'
+            '<div class="section price-section" data-open-group hidden>',1)
         marker = '<div class="program-wrap">'
         if marker not in text:
             marker = '<div class="card">'
@@ -163,7 +179,7 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
     if path == 'contact.html' and (args.telegram or args.production):
         text = text.replace('id="inquiry-form"', 'id="inquiry-form" data-endpoint="/api/inquiry"')
     text = text.replace('GALAY ADVISORY — управленческий консалтинг. Помогаем собственникам развивать бизнес и проводим изменения вместе с их командами.',
-        'Управленческий консалтинг, открытые и корпоративные тренинги, внедрение ИИ для бизнеса.')
+        'Управленческий консалтинг, корпоративное обучение, внедрение ИИ для бизнеса.')
     text = text.replace('<span>Дизайн и разработка — GALAY</span>',
         '<span class="credit">Разработка и дизайн — <a href="https://ai.igalay.com/">ai.igalay.com</a></span>')
     text = text.replace('noindex, nofollow','index, follow' if args.production else 'noindex, nofollow')
@@ -186,7 +202,7 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
             trail.append(('Обучение',origin+'/education.html'))
         elif path in ('alterini.html','report.html'):
             trail.append(('Проекты',origin+'/projects.html'))
-        elif path in ('sales.html','inventory.html','interim.html'):
+        elif path in ('strategy.html','sales.html','inventory.html','interim.html'):
             trail.append(('Консалтинг',origin+'/consult.html'))
         elif path in ('pilot.html','audit.html','learn.html'):
             trail.append(('GALAY AI',origin+'/ai.html'))

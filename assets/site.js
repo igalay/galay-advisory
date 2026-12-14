@@ -35,7 +35,7 @@ function prepareContact(link) {
   if (link.closest('header')) topic = heading;
   if (document.querySelector('.cover')) topic = link.dataset.topic || 'Задача для GALAY ADVISORY';
   if (document.querySelector('.quiz-result')) topic = 'GALAY AI — '+heading;
-  if (['education','projects'].includes(sectionName()) && link.dataset.topic) topic = link.dataset.topic;
+  if (['education','strategy','projects'].includes(sectionName()) && link.dataset.topic) topic = link.dataset.topic;
   url.searchParams.set('from',sectionName());
   url.searchParams.set('topic',topic.replace(/\s+/g,' ').slice(0,120));
   link.href=url;
@@ -53,6 +53,7 @@ if (form) {
     education:'Для кого нужен тренинг и что участники должны уметь после него?',
     programs:'Сколько будет участников и какой формат вам подходит?',
     ai:'Какую операцию хотите поручить ИИ и как проверяете результат сейчас?',
+    strategy:'Какое решение нужно принять, кто будет на встрече и когда её планируете?',
     sales:'На каком этапе чаще всего останавливаются сделки?',
     inventory:'На каких условиях поставщик предлагает увеличить заказ?',
     interim:'Что предстоит изменить и к какому сроку?',
@@ -208,7 +209,7 @@ function sectionName() {
   const name = path.split('/').pop().replace(/\.html$/,'');
   if (['alterini','report'].includes(name)) return 'projects';
   if (['audit','pilot','learn'].includes(name)) return 'ai';
-  if (['contact','inventory','interim','sales','projects','education','ai','consult','about'].includes(name)) return name;
+  if (['contact','inventory','interim','sales','strategy','projects','education','ai','consult','about'].includes(name)) return name;
   return path==='/' || path==='/index.html' ? 'home' : 'other';
 }
 function countEvent(eventName) {
@@ -216,7 +217,7 @@ function countEvent(eventName) {
   let section = sectionName();
   if (section==='contact' && eventName!=='view') {
     const source = new URLSearchParams(location.search).get('from');
-    if (['home','inventory','interim','sales','projects','programs','education','ai','consult','about'].includes(source)) section=source;
+    if (['home','inventory','interim','sales','strategy','projects','programs','education','ai','consult','about'].includes(source)) section=source;
   }
   fetch('/api/metrics',{method:'POST',body:JSON.stringify({section,event:eventName}),
     headers:{'Content-Type':'application/json'},keepalive:true,credentials:'omit',referrerPolicy:'origin'}).catch(()=>{});

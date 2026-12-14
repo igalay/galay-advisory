@@ -39,10 +39,11 @@
     const prefix=single?'../../':'';
     const publicEvents=events.filter(e=>valid(e) && e.status!=='draft' && e.start>=today && (!single||e.program===id)).sort(order);
     box.replaceChildren();
-    box.hidden=home && !publicEvents.length;
+    box.hidden=!publicEvents.length;
+    document.querySelectorAll('[data-open-group]').forEach(node=>node.hidden=box.hidden);
     if(box.hidden)return;
     const heading=el('div',null,'agenda-head');
-    heading.append(el('h2',home?'Ближайшие тренинги':edu?'Календарь тренингов':'Открытая группа'));
+    heading.append(el('h2',home?'Открытые тренинги':edu?'Открытые группы':'Открытая группа'));
     if(home) heading.append(link('Все даты →','education.html#calendar'));
     box.append(heading);
     const ask=(text,subject)=>{
@@ -51,13 +52,6 @@
       a.dataset.fixed='true';
       return a;
     };
-    if(!publicEvents.length){
-      const empty=el('div',null,'agenda-empty');
-      empty.append(el('p','Новые даты пока не объявлены. Оставьте заявку, и мы сообщим, когда откроется набор.'),
-        ask('Узнать о наборе →',(single?programs[id][0]+' · ':'')+'Открытая группа — следующий набор'));
-      box.append(empty);
-      return;
-    }
     for (const item of home?publicEvents.slice(0,3):publicEvents){
       const row=el('article',null,'session');
       const when=el('div'),where=el('div');

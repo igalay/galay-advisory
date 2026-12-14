@@ -92,7 +92,7 @@ for file in root.rglob('*.html'):
     assert 'assets/practice.css' in source
     assert ('noindex' in doc.meta['robots']) != live
     assert 'тестовой форме' not in source and 'Тестовая форма' not in source
-assert len(targets) == 47
+assert len(targets) == 48
 for src,dest,fragment in refs:
     assert dest.is_file() and root in dest.parents, (src,dest)
     assert not fragment or fragment in targets[dest], (src,dest,fragment)

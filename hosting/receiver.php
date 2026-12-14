@@ -56,7 +56,7 @@ function schedule(string $path): string {
         $lines[$e['start'].($e['time']??'') . count($lines)]=implode(' · ',array_filter([$name,$when,$e['place'],$e['time']??'',($e['status']??'')==='wait'?'Лист ожидания':'Набор открыт']));
     }
     ksort($lines);
-    return $lines?implode("\n",array_slice($lines,0,6)):"Ближайшие даты пока не объявлены. Можно оставить заявку на следующий набор или пригласить Евгения провести тренинг для вашей команды.";
+    return $lines?implode("\n",array_slice($lines,0,6)):"Ближайшие даты пока не объявлены. Можно заказать корпоративное обучение.";
 }
 
 function consult(string $value,string &$page): string {
@@ -71,6 +71,10 @@ function consult(string $value,string &$page): string {
         return $matches[$page];
     }
     if($has('контакт|позвонить|телефон|как связаться'))return 'Евгений Галай · +375 29 692 0617. Можно также нажать «Оставить заявку» прямо здесь.';
+    if($has('стратег|стратсесси')){
+        $page='strategy.html';
+        return 'На стратегической сессии Евгений поможет руководителям выбрать приоритеты и договориться, кто за что отвечает и в какие сроки. Какое решение вы хотите принять и кто будет участвовать?';
+    }
     $course='';
     foreach($kb['routes'] as $slug=>$pattern)if($has($pattern)){$course="programs/$slug/index.html";break;}
     if($has('менеджмент|учиться управлять|управлени[еяю] людьми'))$course='programs/menedzher4k/index.html';

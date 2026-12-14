@@ -10,11 +10,12 @@ import inquiry
 import platon
 
 lib=platon.library()
-assert len(lib)==46 and sum(f for ps,_ in lib.values() for _,_,f in ps)==71
+assert len(lib)==47 and sum(f for ps,_ in lib.values() for _,_,f in ps)==71
 for slug,(name,_) in platon.COURSES.items():
     path='programs/'+slug+'/index.html'
-    assert lib[path][1] and 'BYN' in platon.answer('А сколько стоит?',path)[0]
+    assert not lib[path][1] and 'BYN' not in platon.answer('А сколько стоит?',path)[0]
 for q,expected in [
+    ('Разработать стратегию','strategy.html'),
     ('хочу обучиться менеджменту','МЕНЕДЖЕР4К'),
     ('Что есть для переговоров?', 'programs/nego/'),('Тренинг по продажам','prodazhi-eto-sex'),
     ('Клиенты уходят с этапа сделки','sales.html'),('Крупная закупка','inventory.html'),
@@ -22,8 +23,8 @@ for q,expected in [
     ('AI для себя цена','1 590 BYN'),('Цена ИИ для команды','7 990 BYN'),
     ('Кто такой Евгений Галай','about.html'),('Аудит ИИ','audit.html'),
     ('AI пилот','pilot.html'),('как работать с претензиями','iskrennij-servis'),
-    ('Сколько стоит NEGO для компании','contact.html'),('Календарь','education.html#calendar'),
-    ('Стоимость NEGO','1190 BYN'),('Обучение','education.html'),('Консалтинг','consult.html'),
+    ('Сколько стоит NEGO для компании','contact.html'),('Календарь','education.html#corporate'),
+    ('Стоимость NEGO','количество участников'),('Обучение','education.html'),('Консалтинг','consult.html'),
     ('Работает ли это из Беларуси?', 'первой встрече')]:
     result,_=platon.answer(q)
     assert expected in result,(q,result)
@@ -46,12 +47,12 @@ with patch.dict(os.environ,{'GALAY_WEBHOOK_SECRET':'x'*32}),patch('telegram_api.
     assert post(3,'NEGO')==post(3,'NEGO')==200
     send.assert_called_once()
     assert post(4,'Сколько стоит?')==200
-    assert send.call_args.args[0]==42 and '1190 BYN' in send.call_args.args[1]
+    assert send.call_args.args[0]==42 and 'количество участников' in send.call_args.args[1]
     send.side_effect=OSError()
     assert post(5,'привет')==503
     send.side_effect=None
     assert post(5,'привет')==200
-print('46 pages, 71 answers, programmes, calendar, private chat, follow-up, duplicate and retry OK')
+print('47 pages, 71 answers, programmes, calendar, private chat, follow-up, duplicate and retry OK')
 
 import re
 checked=0

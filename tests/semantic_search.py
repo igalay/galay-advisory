@@ -36,8 +36,8 @@ with patch.object(index,'rank',wraps=index.rank) as rank:
     assert rank.call_count>=10
     print(len(cases),'questions,',rank.call_count,'local model calls')
 with patch.object(index,'rank',side_effect=AssertionError('Unexpected model request')):
-    assert '1190 BYN' in platon.answer('Сколько стоит NEGO?')[0]
-    assert 'education.html#calendar' in platon.answer('Календарь')[0]
+    assert 'количество участников' in platon.answer('Сколько стоит NEGO?')[0]
+    assert 'education.html#corporate' in platon.answer('Календарь')[0]
     draft=None
     for text in [platon.REQUEST,'У нас сложный вопрос по оплате','@example_user',platon.CONFIRM]:
         reply,_,draft,_=platon.dialogue(text,draft=draft)

@@ -36,3 +36,10 @@ header nav a,header .contact{font:400 17px/1.4 Manrope,sans-serif}header .contac
 .opening>*,.eduhero>*,.about-spread>*,.feature>*,.home-hero>*,.inquiry>*{min-width:0}@media(max-width:760px){.eduhero h1{font-size:clamp(32px,8.5vw,60px);overflow-wrap:anywhere}}@media(max-width:400px){.programs{grid-template-columns:1fr}}
 
 .home-contact{display:flex;align-items:center;justify-content:space-between;gap:30px;padding:36px;background:#eaf3f8;border-radius:12px;margin-bottom:64px}.home-contact h2{margin:0 0 12px;font-size:36px}.home-contact .eyebrow{margin-bottom:16px}.home-contact .button{flex-shrink:0}@media(max-width:760px){.home-contact{display:block;padding:24px;margin-bottom:45px}.home-contact .button{display:block;text-align:center;margin-top:24px}.home-contact h2{font-size:30px}}
+
+#main .service-head .signature{color:#07587a}
+#options,#execution{scroll-margin-top:90px}
+[data-open-group][hidden],[data-calendar][hidden]{display:none!important}
+#main .company-quote{padding:clamp(24px,4vw,56px);background:#edf7fb;border-radius:10px;margin:38px auto;max-width:1160px}
+#main .company-quote h2{font-size:clamp(25px,3vw,42px);line-height:1.15;margin:0}
+#main .company-quote p{font-size:18px;line-height:1.55;max-width:62ch;margin:18px 0 24px}

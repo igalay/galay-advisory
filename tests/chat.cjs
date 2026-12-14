@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),assert=require('assert/strict');
   };
   await send('Переговоры',/NEGO/);
   await send('На цене',/скидку/);
-  await send('Сколько стоит?',/1190 BYN/);
+  await send('Сколько стоит?',/количество участников/);
   await send('Оставить заявку',/Опишите/,true);
   await send('NEGO в Минске для отдела продаж',/связаться/);
   await send('@example_user',/Проверьте заявку/);

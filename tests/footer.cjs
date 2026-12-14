@@ -14,7 +14,7 @@ const fs=require('node:fs'), assert=require('node:assert/strict');
    await p.goto('https://preview.invalid/'+path);
    await p.evaluate(()=>document.fonts.ready);
    const footer=p.locator('footer.company-footer');
-   assert.equal(await footer.locator('.company-intro p').innerText(),'Управленческий консалтинг, открытые и корпоративные тренинги, внедрение ИИ для бизнеса.',path);
+   assert.equal(await footer.locator('.company-intro p').innerText(),'Управленческий консалтинг, корпоративное обучение, внедрение ИИ для бизнеса.',path);
    assert.equal(await footer.locator('.credit a').getAttribute('href'),'https://ai.igalay.com/',path);
    assert.equal(await footer.locator('[rel=privacy-policy]').evaluate(a=>new URL(a.href).pathname),'/privacy.html',path);
    for(const width of [1440,1024,961,960,801,768,390,320]){
