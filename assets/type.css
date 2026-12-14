@@ -1,0 +1,124 @@
+/* One text hierarchy across the main site, programmes and GALAY AI. */
+:root{
+  --title:clamp(2.15rem,4.65vw,4.25rem);
+  --section:clamp(1.8rem,3.05vw,2.875rem);
+  --subtitle:clamp(1.32rem,1.95vw,1.82rem);
+  --copy:clamp(1rem,1.38vw,1.1875rem);
+  --minor:clamp(.9375rem,1.21vw,1.0625rem);
+  --space:clamp(36px,5vw,76px);
+}
+html{scroll-padding-top:24px}
+body,body :is(button,input,textarea,select,summary,nav,h1,h2,h3,h4),body .editorial-process .step-number{font-family:var(--site-font)}
+body main :is(h1,h2,h3,h4){text-wrap:balance;word-break:normal}
+body #main :is(h1,h2,h3){color:var(--site-ink)}
+body #main :not(.cover) > h1,body #main>h1,body #main .ai-content h1,body #main .program-content-page .card h1{
+  font:750 var(--title)/1.09 var(--site-font);letter-spacing:-.05em;max-width:24ch
+}
+body #main :is(h2,.h2){font:700 var(--section)/1.15 var(--site-font);letter-spacing:-.04em}
+body #main h3,body #main .ai-content :is(.card,.sheet,[data-category]) h2,
+body #main .program-content-page h2.wp-block-heading,body #main .client-row h2{
+  font:680 var(--subtitle)/1.24 var(--site-font);letter-spacing:-.025em
+}
+body #main .paths h2{font:750 var(--subtitle)/1.2 var(--site-font);letter-spacing:-.035em}
+body #main .consult-opening h1 em,body #main .step-number{font-family:var(--site-font);font-style:normal;color:var(--ocean);font-weight:inherit;letter-spacing:inherit}
+body #main .step-number{font-size:20px;font-weight:700}
+body #main :is(.eyebrow,.kicker,.label,.section-label>span){font:700 .78rem/1.5 var(--site-font);letter-spacing:.095em;text-transform:uppercase;color:#4a5f6b}
+body #main :is(.reading,.article,.program-content,.about-content,.plan-item,.methods-block,.split,.bio,.answers,.faq,.choices,.steps,.band,.story,.service-head) :is(p,li),
+body #main .lead,body #main .ai-content .intro p{font:430 var(--copy)/1.57 var(--site-font);letter-spacing:0;text-wrap:pretty}
+body #main :is(.reading,.article) p{max-width:70ch}
+body #main :is(.paths,.next,.section-head,.target-list,.price-item,.programs,.direction-cards,.client-row,.tagline) :is(p,li,small),
+body #main .editorial-process p,body #main .problem-rows p{font:450 var(--minor)/1.55 var(--site-font);text-wrap:pretty}
+body #main :is(.btn,.button):not(.ghost){font-family:var(--site-font);font-size:1rem;font-weight:700;line-height:1.35;padding:15px 22px;border-radius:0}
+body #main :is(.btn,.button):not(.ghost):hover{background:#92291f;color:white}
+body #main :is(.price-item-val,.price,output,time,.methods-img){font-variant-numeric:tabular-nums}
+body #main .ai-content .intro{margin:26px 0 var(--space)}
+body #main .ai-content .intro h1{margin:16px 0 22px}
+body #main .ai-content .intro .lead{margin:0;max-width:58ch}
+body #main .ai-content .section{padding-block:clamp(28px,3.6vw,58px)}
+body #main :is(.article,.reading) h2{margin:1.3em 0 .5em}
+body #main .ai-content .label,.program-content-page .tag{text-transform:none}
+body #main .ai-content .label{text-transform:uppercase}
+body #main .reading>h1{margin:16px 0 24px}
+.content-breadcrumb{font-size:.9rem;line-height:1.45;gap:8px 14px}
+body .content-breadcrumb a{font-size:inherit;min-height:32px;display:inline-flex;align-items:center;color:#3f5764}
+/* A native disclosure remains functional even without JavaScript. */
+body #main .faq,body #main .faq-list{max-width:none}
+body #main :is(.faq-list,.faq,.answers) details{
+  margin:0;padding:0;border:0;border-top:1px solid var(--rule);border-radius:0;background:transparent
+}
+body #main :is(.faq-list,.faq,.answers) details:last-of-type{border-bottom:1px solid var(--rule)}
+body #main details summary{
+  list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;
+  gap:24px;padding:21px 0;min-height:72px;line-height:1.34;font-size:clamp(1.0625rem,1.63vw,1.4375rem);
+  font-weight:650;letter-spacing:-.02em;transition:color .16s;text-wrap:pretty
+}
+summary::-webkit-details-marker{display:none}
+body #main details summary:after{
+  content:'';flex:0 0 36px;height:36px;border-radius:50%;color:#006895;
+  background:linear-gradient(currentColor,currentColor) center/14px 2px no-repeat,
+    linear-gradient(currentColor,currentColor) center/2px 14px no-repeat,var(--wash);
+  transition:background-color .18s,color .18s,transform .18s
+}
+body #main details[open] summary:after{
+  color:white;background:linear-gradient(currentColor,currentColor) center/14px 2px no-repeat,var(--ocean);transform:rotate(180deg)
+}
+body #main details[open] summary,body #main details summary:hover{color:var(--ocean)}
+body #main details[open]>:not(summary){animation:answer-in .18s ease-out}
+body #main details p{margin:0 0 22px;max-width:64ch;color:#314854;font:430 var(--copy)/1.58 var(--site-font)}
+body #main details a{color:#006895;overflow-wrap:anywhere}
+@keyframes answer-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+body #main .answers,.faq-block{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);column-gap:6%}
+.answers h2,.faq-block .section-title{grid-row:1;grid-column:1;align-self:start}
+.answers details,.faq-block .faq-list{grid-column:2}
+body #main .answers h2,.faq-block .h2{margin:0}
+body #main .ai-content .intro+.faq{max-width:990px;margin-bottom:54px}
+body #main .ai-content .faq .section-head{margin-bottom:26px}
+body #main .ai-content .faq .section-head h2{margin:10px 0}
+/* Open sessions */
+.course-actions,.agenda-head,.agenda-empty{display:flex;align-items:center;gap:16px 26px;flex-wrap:wrap}
+.course-actions{margin-top:20px}
+.course-actions .button{margin:0}
+.course-actions a:not(.button,.btn),.agenda-head a,.agenda-empty a{font-weight:700;font-size:1rem;color:#006895;display:inline-flex;align-items:center;min-height:44px}
+.schedule{margin:0 0 var(--space);padding:clamp(24px,3.3vw,50px);background:#eaf7fd;color:#172e40}
+.schedule[hidden]{display:none}
+.schedule[data-calendar=home]{margin:32px 0 0}
+.schedule~.paths{border-top:0}
+.agenda-head,.agenda-empty{justify-content:space-between}
+body #main .schedule h2,.schedule h2,.schedule h3{margin:0}
+body #main .schedule h2,.schedule h2{font-size:clamp(1.65rem,2.5vw,2.375rem);line-height:1.18;letter-spacing:-.035em}
+.schedule .agenda-head{margin-bottom:18px}
+body #main .agenda-empty p{max-width:54ch;margin:0;font-size:var(--minor);line-height:1.55}
+.session{display:grid;grid-template-columns:1fr 1.35fr auto;align-items:center;gap:24px;padding:22px 0;border-top:1px solid #b1d2e2}
+.session:last-child{padding-bottom:0}
+.session time,.session h3,body #main .session h3{font-size:clamp(1.125rem,1.5vw,1.375rem);line-height:1.3;font-weight:750;letter-spacing:-.02em}
+.session small{display:block;margin-top:5px;font-size:.94rem;line-height:1.55;color:#395666;overflow-wrap:anywhere}
+.session .enrol{background:var(--site-accent);color:white;font-size:16px;line-height:1.4;padding:13px 20px;font-weight:700;text-decoration:none;justify-self:start}
+.session .enrol:hover{background:#92291f}
+.session h3 a{text-decoration:none}
+.session h3 a:hover{color:var(--ocean);text-decoration:underline}
+@media(max-width:900px){
+  body #main .answers,.faq-block{display:block}
+  body #main .answers h2,.faq-block .h2{margin-bottom:22px}
+  .session{grid-template-columns:1fr auto;gap:12px}
+  .session>div{grid-column:1}.session .enrol{grid-column:2;grid-row:1/3}
+}
+@media(max-width:760px){
+  :root{--title:clamp(2rem,8.5vw,2.875rem);--section:clamp(1.65rem,6.9vw,2.1rem);--subtitle:clamp(1.25rem,5.2vw,1.5rem)}
+  body #main .cover .button.editorial-primary{font-size:.875rem;padding:14px}
+  body #main .content-breadcrumb{font-size:.8rem;gap:2px 10px;padding:14px 0}
+  body #main details summary{padding:16px 0;gap:14px;min-height:66px}
+  body #main details summary:after{flex-basis:32px;height:32px}
+  .course-actions,.agenda-empty{gap:6px 20px}
+  .agenda-head{gap:4px}
+  body #main .eyebrow{letter-spacing:.075em}
+  .schedule{padding:22px 18px}
+}
+@media(max-width:580px){
+  .session{grid-template-columns:minmax(0,1fr);gap:13px}
+  .session .enrol{grid-column:1;grid-row:auto;justify-self:stretch;text-align:center;margin-top:4px}
+  .session time,.session h3,body #main .session h3{font-size:1.2rem}
+}
+@media(max-width:360px){body #main .cover .button.editorial-primary{font-size:.8125rem;padding:12px}}
+@media(prefers-reduced-motion:reduce){body #main details[open]>:not(summary){animation:none}}
+@media(forced-colors:active){body #main details summary:after{content:'+';text-align:center}body #main details[open] summary:after{content:'−'}}
+.session>div{min-width:0;overflow-wrap:anywhere}

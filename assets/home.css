@@ -1,0 +1,66 @@
+#goals{padding-block:var(--space);border-bottom:1px solid var(--rule)}
+#main #goals h2{margin:0 0 clamp(32px,4vw,58px);font-size:clamp(30px,3.65vw,54px)}
+#goals h2 span{position:relative;white-space:nowrap;color:var(--ocean)}
+#goals h2 span:after{content:"";position:absolute;left:0;right:0;height:.32em;top:100%;background:url(course/decor-3.svg) center/100% 100% no-repeat}
+#main .goal-list h3{margin:0;display:flex;align-items:stretch;font-size:clamp(18px,1.65vw,24px)}
+.goal-list h3 span{color:var(--ocean);font-size:14px;font-weight:700;letter-spacing:0}
+.goal-list h3 button{width:100%;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:17px 4px;display:flex;align-items:center;text-align:left;gap:clamp(12px,1.5vw,24px);font:inherit;letter-spacing:inherit;color:inherit;background:none;cursor:pointer}
+.goal-list h3:first-child button{border-top:1px solid var(--rule)}
+.goal-list h3 button:after{content:"↗";margin-left:auto;font-size:23px;font-weight:500;color:var(--ocean)}
+.goal-list h3 button[aria-expanded=true],.goal-list button:hover{color:var(--ocean)}
+.goal-list h3 button[aria-expanded=true]{border-color:var(--ocean);box-shadow:0 1px var(--ocean)}
+.goal-list h3 button[aria-expanded=true]:after{transform:rotate(45deg)}
+.goal-list :is(a,button):focus-visible{outline:3px solid var(--site-accent);outline-offset:3px}
+.goal-list:not(.interactive) h3{gap:12px;padding:16px 0}
+.advice{padding:clamp(22px,3vw,44px);background:var(--wash);border-radius:8px}
+.advice[hidden]{display:none}
+#main .advice h4{margin:0;font-size:clamp(24px,2.2vw,34px);font-weight:760;line-height:1.14;letter-spacing:-.035em}
+#main .advice p{margin:16px 0 18px;line-height:1.55;font-size:var(--minor);text-wrap:pretty}
+.advice ul{list-style:none;margin:0 0 24px;padding:0}
+.advice li{margin:0;border-bottom:1px solid #b5d4e1;padding:0}
+.advice li a{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:14px 0;min-height:44px;font-size:var(--minor);font-weight:680;line-height:1.35;color:#07587a;text-decoration:none}
+.advice li a:after{flex-shrink:0;content:"→";font-size:20px}
+.advice li a span{font-size:16px;line-height:1.45;font-weight:450;color:var(--ink)}
+.advice li a strong{display:block;color:#07587a;font-size:clamp(18px,1.4vw,21px);line-height:1.25;margin-bottom:4px}
+.advice li a:hover strong{text-decoration:underline;text-underline-offset:4px}
+#main .advice .button{display:inline-flex;align-items:center;gap:18px;margin:0;color:white}
+@media(min-width:801px){
+  .goal-list.interactive{display:grid;grid-template-columns:minmax(0, .92fr) minmax(0,1.08fr);gap:0 5%}
+  .interactive h3{grid-column:1}
+  .interactive .advice{grid-column:2;grid-row:1/7;display:flex;flex-direction:column;align-items:start;justify-content:center}
+  .interactive .advice[hidden]{display:none}
+  .advice ul{width:100%}
+}
+@media(max-width:800px){
+  .goal-list h3 button:after{content:"+"}
+  .goal-list h3 button[aria-expanded=true]:after{transform:rotate(45deg)}
+  .advice{padding:24px 18px;margin:12px 0 6px}
+  #main .advice .button{padding:14px 16px;font-size:15px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .goal-list button,.goal-list button:after,.advice li a:after,.advice .button span,.cover .button,.paths a span,.cases a strong{transition:transform .22s ease}
+  .advice li a:hover:after,.advice .button:hover span,.paths a:hover span,.cases a:hover strong{transform:translateX(5px)}
+  .cover .button:hover{transform:translateY(-2px)}
+  .interactive .advice:not([hidden]){animation:advice-in .28s ease-out}
+  .cover figure:before{animation:ink-in .7s ease-out}
+  @keyframes advice-in{from{opacity:.95;transform:translateY(8px)}}
+  @keyframes ink-in{from{opacity:.35;scale:.93}}
+}
+@media print{
+  .goal-list.interactive{display:block}
+  .interactive .advice[hidden]{display:block}
+  .advice{break-inside:avoid}
+}
+@media(min-width:801px){
+  .goal-list.interactive h3{scroll-margin-top:calc(var(--position,0) * 82px)}
+  .goal-list h3:nth-of-type(2){--position:1}
+  .goal-list h3:nth-of-type(3){--position:2}
+  .goal-list h3:nth-of-type(4){--position:3}
+  .goal-list h3:nth-of-type(5){--position:4}
+  .goal-list h3:nth-of-type(6){--position:5}
+}
+
+#main .cover .pitch+.pitch{margin-top:1em}
+#main .editorial-process .more{display:inline-block;margin-top:20px;color:#07587a}
+#main .editorial-process h2{text-wrap:balance}
+@media(max-width:460px){body #main .cover h1{font-size:12.4vw}}
