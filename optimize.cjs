@@ -14,6 +14,6 @@ const path=require('node:path');
    if(output.length<source.length) await fs.writeFile(name,output);
  }
  for(const [file,width] of [['mark.png',148],['education-transparent.png',110],['galay-2-574x800.png',574],['galay-802x638.jpg',802]]){
-   await sharp(path.join(dir,file)).resize({width,withoutEnlargement:true}).webp({quality:90,alphaQuality:95}).toFile(path.join(dir,file+'.webp'));
+   await sharp(path.join(dir,file)).resize({width,withoutEnlargement:true}).webp({quality:file.endsWith('.jpg')?80:90,alphaQuality:95}).toFile(path.join(dir,file+'.webp'));
  }
 })().catch(e=>{console.error(e);process.exit(1)});
