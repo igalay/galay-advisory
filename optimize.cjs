@@ -14,6 +14,7 @@ const path=require('node:path');
    const output=source.replace(texture[1],png.toString('base64'));
    if(output.length<source.length) await fs.writeFile(name,output);
  }
+ await sharp(path.join(dir,'galay-2-574x800.png')).resize({width:400}).webp({quality:87,alphaQuality:95}).toFile(path.join(dir,'portrait-400.webp'));
  for(const [file,width] of [['mark.png',148],['education-transparent.png',110],['galay-2-574x800.png',574],['galay-802x638.jpg',802]]){
    await sharp(path.join(dir,file)).resize({width,withoutEnlargement:true}).webp({quality:file.endsWith('.jpg')?80:90,alphaQuality:95}).toFile(path.join(dir,file+'.webp'));
  }

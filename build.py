@@ -116,7 +116,7 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         text = text.replace('Просто нажмите «Записаться» — в Telegram вы получите информацию о дальнейших шагах.',
             'Выберите вариант участия и нажмите «Обсудить участие». Укажите число участников и удобные даты. Ответ придёт на ваш email. Запись подтверждаем после согласования условий.')
         text = text.replace('Выберите вариант участия и нажмите «Обсудить участие». Укажите число участников и удобные даты. Ответ придёт на ваш email. Запись подтверждаем после согласования условий.', 'Выберите дату открытой группы и нажмите «Записаться». Если дат пока нет, оставьте запрос на следующий набор. Для отдельного тренинга выберите «Заказать для компании». Участие подтверждаем после согласования условий.')
-        text = text.replace('Уточните даты и стоимость до записи. Для корпоративной группы согласуем программу и условия отдельно.', 'Варианты для открытой группы. Уточните стоимость перед записью. Для компании рассчитаем программу отдельно.')
+        text = text.replace('Уточните даты и стоимость до записи. Для корпоративной группы согласуем программу и условия отдельно.', 'Цены указаны для открытой группы. Перед записью уточните стоимость участия. Для вашей компании подготовим отдельное предложение.')
         text = re.sub(r'<div class="faq-item"><h3 class="faq-item-title">(.*?)</h3><div class="faq-item-content">(.*?)</div></div>',
                       r'<details><summary>\1</summary><div class="answer">\2</div></details>',text,flags=re.S)
         if 'faq-item-title' in text or '<details>' not in text:
@@ -163,7 +163,9 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
     if path == 'contact.html' and (args.telegram or args.production):
         text = text.replace('id="inquiry-form"', 'id="inquiry-form" data-endpoint="/api/inquiry"')
     text = text.replace('GALAY ADVISORY — управленческий консалтинг. Помогаем собственникам развивать бизнес и проводим изменения вместе с их командами.',
-        'Управленческий консалтинг Евгения Галая, открытые и корпоративные тренинги, внедрение ИИ для бизнеса.')
+        'Управленческий консалтинг, открытые и корпоративные тренинги, внедрение ИИ для бизнеса.')
+    text = text.replace('<span>Дизайн и разработка — GALAY</span>',
+        '<span class="credit">Разработка и дизайн — <a href="https://ai.igalay.com/">ai.igalay.com</a></span>')
     text = text.replace('noindex, nofollow','index, follow' if args.production else 'noindex, nofollow')
     if not mirror:
         urls.append(url)
@@ -210,8 +212,6 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         tags.append(f'<meta property="og:{key}" content="{escape(value)}">')
     tags.append('<meta name="twitter:card" content="summary_large_image">')
     tags.append('<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False).replace('<',r'\u003c')+'</script>')
-    if path == 'education.html':
-        tags.append('<link rel="preload" href="assets/punk.svg" as="image" fetchpriority="high">')
     if path in ('index.html','projects.html','alterini.html','report.html'):
         tags.append('<link rel="stylesheet" href="assets/projects.css">')
     if path == 'index.html':
@@ -233,7 +233,10 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         if file in sizes and 'width=' not in tag:
             w,h = sizes[file]
             tag = tag.replace('<img ', f'<img width="{w}" height="{h}" ',1)
-        if file == 'punk.svg':
+        if file == 'galay-2-574x800.png' and args.optimize and path == 'index.html':
+            tag = tag.replace('<img ', '<img srcset="assets/portrait-400.webp 400w, assets/galay-2-574x800.png.webp 574w" sizes="(max-width: 760px) min(58vw, 215px), (max-width: 1280px) 30vw, 370px" ',1)
+        if file == 'punk.svg' or (program and file.startswith('p-')):
+            tag = tag.replace(' loading="lazy"', '')
             tag = tag.replace('<img ','<img fetchpriority="high" ',1)
         elif file.startswith('p-') and 'loading=' not in tag:
             tag = tag.replace('<img ','<img loading="lazy" decoding="async" ',1)
@@ -241,6 +244,14 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
             tag = tag.replace('/'+file+'"','/'+file+'.webp"')
         return tag
     text = re.sub(r'<img [^>]*>',image_attrs,text)
+    # Prioritize only the above-fold artwork. Reuse the same responsive candidate as the image.
+    if program or path in ('index.html','education.html'):
+        hero = re.search(r'<img [^>]*fetchpriority="high"[^>]*>', text)[0]
+        names = {'src':'href', 'srcset':'imagesrcset', 'sizes':'imagesizes'}
+        attrs = ' '.join(f'{names[key]}="{value}"' for key, value in
+                         re.findall(r' (src|srcset|sizes)="([^"]+)"', hero))
+        preload = f'<link rel="preload" as="image" fetchpriority="high" {attrs}>'
+        text = text.replace('<link rel="stylesheet"',preload+'<link rel="stylesheet"',1)
     target.write_text(text,encoding='utf8')
 
 (out/'robots.txt').write_text('User-agent: *\n'+('Allow: /\nSitemap: '+origin+'/sitemap.xml\n'

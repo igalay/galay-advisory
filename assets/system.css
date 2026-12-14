@@ -83,3 +83,36 @@ form .agreement input{width:19px;height:19px;vertical-align:middle;margin:0 6px 
 .programs small{display:block;font-size:16px;font-weight:450;margin:6px 0 14px;line-height:1.45}
 .cases span{text-wrap:pretty}
 @media(max-width:760px){.programs small{font-size:15px}}
+
+/* Footer rows share the text baseline, including linked text. */
+body .company-footer .footer-bottom{padding-block:10px}
+body .company-footer .footer-bottom .wrapper{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;
+  column-gap:18px;row-gap:0;font-size:14px;line-height:1.5
+}
+.company-footer .footer-bottom .wrapper > :last-child{justify-self:end}
+.company-footer .footer-bottom .wrapper > *{padding-block:12px;margin:0;min-height:0}
+.company-footer .footer-bottom a{font:inherit;min-height:0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.company-footer .footer-bottom .credit a{display:inline;padding-block:12px;white-space:nowrap}
+body .company-footer .company-intro p{max-width:38ch;line-height:1.6;text-wrap:pretty;margin-top:12px}
+.company-footer .footer-group strong{font-weight:750}
+.company-footer .footer-top .social{gap:0 16px}
+@media(min-width:961px){
+  body .company-footer .footer-top .wrapper{grid-template-columns:1.16fr .86fr 1fr;align-items:baseline;gap:4%}
+  body .company-footer .footer-group{gap:2px}
+  body .company-footer .footer-group strong{margin-bottom:10px}
+}
+@media(min-width:761px) and (max-width:960px){
+  body .company-footer .footer-top .wrapper{grid-template-columns:1fr 1fr;gap:16px 28px}
+  body .company-footer .company-intro{grid-column:1/-1}
+  body .company-footer .company-intro p{max-width:70ch}
+  body .company-footer .footer-bottom .wrapper{font-size:12px;gap:10px;grid-template-columns:auto auto auto}
+}
+@media(max-width:800px){
+  body .company-footer .footer-bottom .wrapper{grid-template-columns:1fr;gap:0;font-size:14px;justify-items:start}
+  .company-footer .footer-bottom .wrapper > :last-child{justify-self:start}
+  .company-footer .footer-bottom .wrapper > *{padding-block:10px}
+  body .company-footer .footer-group{gap:0}
+  body .company-footer .footer-top .wrapper{row-gap:20px}
+  .company-footer .footer-top .social{gap:0 14px}
+}
