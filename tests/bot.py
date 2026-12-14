@@ -10,7 +10,7 @@ import inquiry
 import platon
 
 lib=platon.library()
-assert len(lib)==47 and sum(f for ps,_ in lib.values() for _,_,f in ps)==71
+assert len(lib)==46 and sum(f for ps,_ in lib.values() for _,_,f in ps)==71
 for slug,(name,_) in platon.COURSES.items():
     path='programs/'+slug+'/index.html'
     assert lib[path][1] and 'BYN' in platon.answer('А сколько стоит?',path)[0]
@@ -51,7 +51,7 @@ with patch.dict(os.environ,{'GALAY_WEBHOOK_SECRET':'x'*32}),patch('telegram_api.
     assert post(5,'привет')==503
     send.side_effect=None
     assert post(5,'привет')==200
-print('47 pages, 71 answers, programmes, calendar, private chat, follow-up, duplicate and retry OK')
+print('46 pages, 71 answers, programmes, calendar, private chat, follow-up, duplicate and retry OK')
 
 import re
 checked=0

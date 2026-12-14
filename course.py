@@ -5,9 +5,9 @@ from pathlib import Path
 import re
 
 CLIENTS = dict(zip(
-    '0276991741 ef34d296be 5b33c5c932 62656e54c5 56fe0cc1c2 1b47c6250a eecb92a36a fdea59690a 81418953d0 8a941890f3 18116c8c6b af93c61611 4cdc771c05 a89a4d3e0d 0a8fb4d5a9 bf3b463970 99620f3fa5'.split(),
+    '0276991741 ef34d296be 5b33c5c932 62656e54c5 56fe0cc1c2 1b47c6250a eecb92a36a fdea59690a 81418953d0 8a941890f3 18116c8c6b 4cdc771c05 a89a4d3e0d 0a8fb4d5a9 bf3b463970 99620f3fa5'.split(),
     ['KFC','AbbVie','Carlsberg','Alterini','Юкола Инфо','ЮрСпектр','Softline Group','DAB',
-     'А1','life:)','МТС','ABW','Шеф Кухни','Artox Media Digital Group','OHI-S','Белорусский народный банк','Пневмотех']))
+     'А1','life:)','МТС','Шеф Кухни','Artox Media Digital Group','OHI-S','Белорусский народный банк','Пневмотех']))
 
 
 def manager_plan(text):

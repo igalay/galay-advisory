@@ -41,7 +41,7 @@
   .cover .button:hover{transform:translateY(-2px)}
   .interactive .advice:not([hidden]){animation:advice-in .28s ease-out}
   .cover figure:before{animation:ink-in .7s ease-out}
-  @keyframes advice-in{from{opacity:.5;transform:translateY(8px)}}
+  @keyframes advice-in{from{opacity:.95;transform:translateY(8px)}}
   @keyframes ink-in{from{opacity:.35;scale:.93}}
 }
 @media print{

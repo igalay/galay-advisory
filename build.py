@@ -182,7 +182,7 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         trail = [('Главная',origin+'/')]
         if program or slug in notes:
             trail.append(('Обучение',origin+'/education.html'))
-        elif path in ('abw.html','alterini.html','report.html'):
+        elif path in ('alterini.html','report.html'):
             trail.append(('Проекты',origin+'/projects.html'))
         elif path in ('sales.html','inventory.html','interim.html'):
             trail.append(('Консалтинг',origin+'/consult.html'))
@@ -212,6 +212,8 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
     tags.append('<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False).replace('<',r'\u003c')+'</script>')
     if path == 'education.html':
         tags.append('<link rel="preload" href="assets/punk.svg" as="image" fetchpriority="high">')
+    if path in ('index.html','projects.html','alterini.html','report.html'):
+        tags.append('<link rel="stylesheet" href="assets/projects.css">')
     if path == 'index.html':
         tags.extend(['<link rel="stylesheet" href="assets/home.css">',
                      '<script defer src="assets/home.js"></script>'])

@@ -1,7 +1,7 @@
 <?php
 require $argv[1];
 function check($ok){if(!$ok)throw new Exception('Check failed');}
-$kb=knowledge();check(count($kb['pages'])===47);
+$kb=knowledge();check(count($kb['pages'])===46);
 $n=0;
 foreach($kb['faq'] as $question=>$matches){
     foreach($matches as $key=>$expected){
@@ -26,4 +26,4 @@ foreach($messages as $i=>$text){
 check(count($out)===8);
 check($out[6][0]==='45' && str_contains($out[6][1],'@example_user'));
 check(!str_contains($db->querySingle('SELECT data FROM dialogues'),'example_user'));
-echo "47 pages, 71 answers, courses, prices, dates and once-only forward OK\n";
+echo "46 pages, 71 answers, courses, prices, dates and once-only forward OK\n";

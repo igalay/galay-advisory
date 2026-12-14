@@ -15,7 +15,7 @@ function prepareContact(link) {
   if (link.closest('header')) topic = heading;
   if (document.querySelector('.cover')) topic = link.dataset.topic || 'Задача для GALAY ADVISORY';
   if (document.querySelector('.quiz-result')) topic = 'GALAY AI — '+heading;
-  if (sectionName()==='education' && link.dataset.topic) topic = link.dataset.topic;
+  if (['education','projects'].includes(sectionName()) && link.dataset.topic) topic = link.dataset.topic;
   url.searchParams.set('from',sectionName());
   url.searchParams.set('topic',topic.replace(/\s+/g,' ').slice(0,120));
   link.href=url;
@@ -174,7 +174,7 @@ function sectionName() {
   if (path.includes('/programs/')) return 'programs';
   if (path.includes('/ai/')) return 'ai';
   const name = path.split('/').pop().replace(/\.html$/,'');
-  if (['abw','alterini','report'].includes(name)) return 'projects';
+  if (['alterini','report'].includes(name)) return 'projects';
   if (['audit','pilot','learn'].includes(name)) return 'ai';
   if (['contact','inventory','interim','sales','projects','education','ai','consult','about'].includes(name)) return name;
   return path==='/' || path==='/index.html' ? 'home' : 'other';

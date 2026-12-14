@@ -45,7 +45,7 @@ const counts={creativenost:[3,11],menedzher4k:[6,38],'iskrennij-servis':[3,24],n
           assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),context);
           await bulk.press('Space');
           assert.equal(await visible.count(),0,context);
-          assert.equal(await p.locator('#participants img[alt]:not([alt=""])').count(),17,context);
+          assert.equal(await p.locator('#participants img[alt]:not([alt=""])').count(),16,context);
           for(const name of ['.next-client','.previous']){
             const arrow=p.locator(name);
             let clicks=0;
