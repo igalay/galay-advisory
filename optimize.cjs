@@ -3,13 +3,14 @@ const fs=require('node:fs/promises');
 const sharp=require('sharp');
 const path=require('node:path');
 (async()=>{
- const dir=path.join(__dirname,'dist','assets');
+ const dir=path.join(process.argv[2] || path.join(__dirname,'dist'),'assets');
  for(const file of ['punk.svg','p-1.svg','p-2.svg','p-4.svg','p-5.svg','p-6.svg']){
    const name=path.join(dir,file);
    const source=await fs.readFile(name,'utf8');
    const texture=source.match(/data:image\/png;base64,([A-Za-z0-9+/=]+)/);
    if(!texture) continue;
-   const png=await sharp(Buffer.from(texture[1],'base64')).resize(112,112,{fit:'inside'}).png({palette:true,colours:16,dither:0}).toBuffer();
+   const size=file==='punk.svg'?80:112;
+   const png=await sharp(Buffer.from(texture[1],'base64')).resize(size,size,{fit:'inside'}).png({palette:true,colours:16,dither:0}).toBuffer();
    const output=source.replace(texture[1],png.toString('base64'));
    if(output.length<source.length) await fs.writeFile(name,output);
  }
