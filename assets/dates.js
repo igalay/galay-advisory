@@ -1,0 +1,1 @@
+window.GALAY_DATES = [];
