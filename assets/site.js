@@ -41,10 +41,8 @@ if (form) {
   if (Object.hasOwn(examples,source)) field('task').placeholder = examples[source];
   if (topic && /открытая группа|открытую группу|лист ожидания/i.test(topic)) {
     field('task').placeholder = 'Сколько мест вам нужно? Есть ли вопросы по участию?';
-    document.querySelector('.inquiry div .hint').textContent = 'Укажите число участников. Евгений уточнит наличие мест и условия записи по почте.';
+    document.querySelector('.inquiry div .hint').textContent = 'Укажите число участников. Евгений уточнит наличие мест и условия записи.';
   }
-  field('email').pattern = '.+@.+[.][a-zA-Z]{2,63}';
-  field('email').title = 'Например, name@company.by';
   const send = form.querySelector('[type=submit]');
   const status = document.querySelector('#form-status');
   const backup = document.querySelector('#backup');
@@ -53,7 +51,7 @@ if (form) {
   form.hidden = false;
   if (direct) {
     send.textContent = 'Отправить заявку';
-    document.querySelector('#delivery').textContent = 'Отправим Евгению в Telegram ваше имя, email, тему и описание задачи.';
+    document.querySelector('#delivery').textContent = 'Отправим Евгению в Telegram ваше имя, контакт, тему и описание задачи.';
   }
   form.oninput = event => {
     event.target.setCustomValidity('');
@@ -74,7 +72,7 @@ if (form) {
     event.preventDefault();
     if (send.disabled) return;
     const data = Object.fromEntries(new FormData(form));
-    for (const key of ['topic','name','email','task']) {
+    for (const key of ['topic','name','reply','task']) {
       data[key] = data[key].trim();
       if (!data[key]) {
         field(key).setCustomValidity('Заполните поле.');
@@ -82,7 +80,16 @@ if (form) {
         return;
       }
     }
-    const message = data.task + '\n\n' + data.name + '\n' + data.email;
+    const handle = /^@[a-z][a-z0-9_]{4,31}$/i;
+    const phone = /^\+?[0-9 ()-]+$/;
+    const address = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+    const digits = data.reply.replace(/\D/g,'').length;
+    if (!(handle.test(data.reply) || address.test(data.reply) || (phone.test(data.reply) && digits>=7 && digits<=15))) {
+      field('reply').setCustomValidity('Укажите @username, телефон с кодом страны или email.');
+      field('reply').reportValidity();
+      return;
+    }
+    const message = data.task + '\n\n' + data.name + '\n' + data.reply;
     draft.value = data.topic + '\n\n' + message;
     if (!direct) {
       backup.hidden = false;
@@ -101,7 +108,7 @@ if (form) {
       form.reset();
       backup.hidden = true;
       draft.value = '';
-      status.textContent = 'Telegram принял заявку для Евгения. Ответ придёт на указанный email.';
+      status.textContent = 'Telegram принял заявку для Евгения. Евгений свяжется с вами по указанному контакту.';
       document.dispatchEvent(new CustomEvent('galay:inquiry'));
     } catch {
       countEvent('failed');

@@ -19,7 +19,17 @@ p.me{margin-left:auto;background:#f1f3f4;width:fit-content}a{color:#006895}
 <small>Платон ищет ответы в текущей сборке сайта. Ссылки ведут на адреса будущих страниц. Обновите вкладку для нового диалога.</small>
 </main><script>
 const form=document.querySelector('form'),input=form.querySelector('input');
-let context='',pending=false;
+let context='',draft=null,pending=false;
+const options=document.querySelector('#options'),menu=[...options.children].map(b=>b.textContent);
+function controls(labels){
+ options.replaceChildren();
+ for(const label of labels.length?labels:menu){
+   const b=document.createElement('button');b.textContent=label;
+   b.onclick=()=>{if(!pending){input.value=label;form.requestSubmit()}};
+   options.append(b);
+ }
+ input.placeholder=labels.length?'Используйте вымышленные данные':'Например, сколько стоит NEGO?';
+}
 function add(text,cls){
  const p=document.createElement('p');p.className=cls;
  for(const s of text.split(/(https:\/\/igalay\.com\/[^\s]*)/g)){
@@ -32,10 +42,10 @@ form.onsubmit=async e=>{
  e.preventDefault();const q=input.value.trim();if(!q||pending)return;
  pending=true;add(q,'me');input.value='';
  try{
-  const response=await fetch('/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,context})});
-  const data=await response.json();context=data.context;add(data.text,'bot');
+  const response=await fetch('/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,context,draft})});
+  const data=await response.json();context=data.context;draft=data.draft;controls(data.buttons);add(data.text,'bot');
  }catch{add('Локальный сервер недоступен.','bot')}
  finally{pending=false;input.focus()}
 };
-document.querySelectorAll('#options button').forEach(b=>b.onclick=()=>{input.value=b.textContent;form.requestSubmit()});
+controls([]);
 </script></body></html>

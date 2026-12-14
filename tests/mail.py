@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as tmp, make_server('127.0.0.1',0,inquiry.app
         subprocess.run(['node','tests/journey.cjs',str(http.server_port)],check=True,timeout=75)
         api.return_value.request.assert_called_once()
         msg=json.loads(api.return_value.request.call_args.args[2])
-        assert msg['chat_id']=='42' and 'test@example.org' in msg['text']
+        assert msg['chat_id']=='42' and '@example_user' in msg['text']
         assert 'NEGO — Gold' in msg['text'] and 'Тестовое обращение' in msg['text']
     http.shutdown()
     with sqlite3.connect(db) as conn:

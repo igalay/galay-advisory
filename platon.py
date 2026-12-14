@@ -3,6 +3,7 @@ from datetime import datetime
 from functools import lru_cache
 from html import unescape
 import json
+import os
 from pathlib import Path
 import re
 import threading
@@ -14,7 +15,7 @@ import telegram_api
 ROOT = Path(__file__).resolve().parent / 'dist'
 SITE = 'https://igalay.com/'
 COURSES = {
-    'nego': ('NEGO', 'переговор|него|nego'),
+    'nego': ('NEGO', r'переговор|\bнего\b|nego'),
     'executive4k': ('EXECUTIVE4K', 'делегир|executive|экзек'),
     'menedzher4k': ('МЕНЕДЖЕР4К', 'менеджер.?4|управлени. команд|руководител'),
     'feedback': ('FEEDBACK', 'обратн.{1,4}связ|фидбек|фидбэк|feedback'),
@@ -88,16 +89,49 @@ def calendar(slug=''):
     return ('\n'.join(lines[:6]) or 'Новых дат пока нет. Можно оставить запрос на следующий набор или пригласить Евгения в компанию.')+'\n'+SITE+'education.html#calendar'
 
 
+def normalize(text):
+    return ' '.join(re.findall('[а-яa-z0-9]+',text.lower().replace('ё','е')))
+
+
+@lru_cache(maxsize=1)
+def questions():
+    result={}
+    for key in library():
+        html=(ROOT/key).read_text()
+        for q,a in re.findall(r'<summary[^>]*>(.*?)</summary>(.*?)</details>',html,re.S):
+            result.setdefault(normalize(clean(q)),{})[key]=clean(a)
+    return result
+
+
 def answer(text, previous=''):
     q=' '.join(text.lower().replace('ё','е').split())
     has=lambda pattern: re.search(pattern,q) is not None
     if q in ('/start','/help','меню','привет','здравствуйте','добрый день','/reset'):
         return WELCOME,''
+    exact=questions().get(normalize(q))
+    if exact:
+        key=previous if previous in exact else next(iter(exact))
+        return exact[key]+'\n'+SITE+key.removesuffix('index.html'),key
     if has('оставить заявку|записаться|связаться|телефон|контакты|поговорить с евген'):
         return 'Опишите задачу и оставьте контакт в форме. Евгений получит заявку в Telegram.\n'+SITE+'contact.html\nМожно позвонить по номеру +375 29 692 0617.',previous
     slug=next((s for s,(_,pattern) in COURSES.items() if has(pattern)),'')
     ai=has(r'\b(ai|ии)\b|нейросет|искусственн|автоматиз|chatgpt|claude')
-    pricing=has('стоим|сколько стоит|сколько будет стоить|цен[ауые]|прайс|тариф|почем')
+    pricing=has(r'стоим|сколько (?:это |будет )?стои[тл]|\bцен[ауые]|прайс|тариф|\bпочем\b')
+    if previous=='ai.html' and not slug:
+        if has('отчет'):return answer('управленческий отчет')
+        if has('встреч'):return answer('AI запись встречи')
+        if has('документ'):return answer('AI база знаний')
+    if previous=='sales.html' and has('после предложен|после кп|после отправки'):
+        return ('Предлагаю взять последние пять предложений и проверить, по каким из них согласованы дата и цель следующего разговора. Что обычно отвечает клиент после получения предложения?\n'+SITE+'sales.html'),previous
+    if previous=='programs/nego/index.html' and has('^на цене|скидк|торг'):
+        return ('Для NEGO можно взять пример, где клиент просит скидку. Попробуйте сначала уточнить, что для него важнее — сумма сделки, срок оплаты или объём. Хотите разобрать это в открытой группе или с коллегами?\n'+SITE+'programs/nego/'),previous
+    if previous.startswith('programs/') and not slug and not ai and has('для команды|корпоратив|для компании|с коллегами'):
+        slug=previous.split('/')[1]
+    if previous in ('ai/business.html','ai/personal.html','ai.html') and has('подписк|платформ|доступност|сервисов'):
+        words=tokens(q)
+        matches=[(len(words&terms),body) for terms,body,faq in library()['ai/faq.html'][0] if faq]
+        if matches and max(matches)[0]>=2:
+            return max(matches)[1]+'\n'+SITE+'ai/faq.html',previous
     if (has(r'календар|расписан|ближайш|следующ.{1,6}набор|открыт.{1,6}групп|\bдат[уыа]\b|когда.{0,14}(тренинг|старт|занят|курс)') or (has('когда') and (slug or previous.startswith('programs/')))) and not ai and not has('основан|компани. работа|с какого года'):
         if not slug and previous.startswith('programs/') and q!='календарь':
             slug=previous.split('/')[1]
@@ -181,10 +215,74 @@ def answer(text, previous=''):
     return 'Уточните, пожалуйста, задачу. Что хотите изменить, кто будет участвовать и какой результат вам нужен? Если вопрос адресован Евгению, оставьте его здесь.\n'+SITE+'contact.html',previous
 
 
-# A single worker retains only a page identifier, never the conversation.
+# Drafts are separate from the question index and are never used for search.
+CANCEL='Отмена'
+CONFIRM='Подтверждаю отправку'
+EDIT='Изменить заявку'
+REQUEST='Оставить заявку'
+ASK_TASK='Опишите задачу одним сообщением. Для тренинга можно указать программу, дату и число участников. Не указывайте конфиденциальные сведения.'
+ASK_CONTACT='Как с вами связаться? Укажите свой @username в Telegram, телефон или email.'
+CHOICES=[CONFIRM,EDIT,CANCEL]
+
+
+def keyboard(actions):
+    return {'keyboard':[[{'text':label}] for label in actions],'resize_keyboard':True} if actions else MENU
+
+
+def valid_contact(value):
+    valid=re.fullmatch(r'@[A-Za-z][A-Za-z0-9_]{4,31}|[^@\s]+@[^@\s]+\.[^@\s]+',value)
+    phone=re.fullmatch(r'\+?[0-9 ()-]+',value) and 7<=sum(c.isdigit() for c in value)<=15
+    return len(value)<=254 and bool(valid or phone)
+
+
+def dialogue(text,previous='',draft=None,deliver=None):
+    """Return reply, page, next draft, controls. The preview cannot deliver."""
+    value=text.strip()
+    if value.lower() in ('/cancel','отмена','/reset','/start','меню'):
+        return ('Черновик удалён. Заявка не отправлена.' if draft else WELCOME),'',None,[]
+    if value.lower() in (REQUEST.lower(),'/request','хочу записаться','оставить запрос',EDIT.lower()):
+        return ASK_TASK,previous,{'step':'task'},[CANCEL]
+    if not draft:
+        if value==CONFIRM:
+            return 'Нет заявки для подтверждения. Чтобы начать заново, выберите «Оставить заявку».',previous,None,[]
+        reply,path=answer(value[:1200],previous)
+        return reply,path,None,[]
+    step=draft['step']
+    if step=='task':
+        if not 5<=len(value)<=1000 or value==CONFIRM:
+            return 'Нужно от 5 до 1000 символов. '+ASK_TASK,previous,draft,[CANCEL]
+        return ASK_CONTACT,previous,dict(step='contact',task=value),[CANCEL]
+    if step=='contact':
+        if not valid_contact(value):
+            return ASK_CONTACT,previous,draft,[CANCEL]
+        draft=dict(draft,step='confirm',contact=value)
+    description=draft['task']+'\n\nКонтакт для ответа — '+draft['contact']
+    if previous:
+        description+='\nСтраница — '+SITE+previous.removesuffix('index.html')
+    if value!=CONFIRM:
+        return ('Проверьте заявку\n\n'+description+'\n\nПодтверждая отправку, вы соглашаетесь на передачу этих данных Евгению через Telegram для ответа по заявке. '+SITE+'privacy.html'),previous,draft,CHOICES
+    if deliver is None:
+        return 'Предпросмотр завершён. Заявка не отправлена в Telegram.',previous,None,[]
+    try:
+        deliver('Заявка через Платона\n\n'+description)
+    except (KeyError,OSError,ValueError):
+        return 'Подтверждение от Telegram не получено. Уточнить статус можно по номеру +375 29 692 0617. Повтор может создать копию.',previous,draft,CHOICES
+    return 'Заявка отправлена Евгению. Он свяжется с вами по указанному контакту. Дату и условия нужно согласовать отдельно.',previous,None,[]
+
+
 lock=threading.Lock()
+chat_locks=[threading.Lock() for _ in range(64)]
 recent={}
 topics={}
+drafts={}
+
+
+def expire():
+    now=time.monotonic()
+    with lock:
+        for cache in (recent,topics,drafts):
+            for key in [k for k,v in cache.items() if now-v[0]>1800]:
+                del cache[key]
 
 
 def receive(update):
@@ -195,18 +293,28 @@ def receive(update):
     chat=msg.get('chat',{})
     if not isinstance(chat,dict) or chat.get('type')!='private' or type(chat.get('id')) is not int:return
     ident=chat['id']
-    now=time.monotonic()
-    with lock:
-        for cache in (recent,topics):
-            for key in [k for k,v in cache.items() if now-v[0]>1800]:del cache[key]
-        if uid in recent or len(recent)>=10000:return
-        recent[uid]=(now,ident)
-        if sum(cid==ident and now-ts<60 for ts,cid in recent.values())>20:return
-        previous=topics.get(ident,(0,''))[1]
-    try:
-        reply,path=answer(msg['text'][:1200],previous)
-        telegram_api.send(ident,reply[:2000],MENU)
-    except Exception:
-        with lock:recent.pop(uid,None)
-        raise
-    with lock:topics[ident]=(now,path)
+    with chat_locks[ident%len(chat_locks)]:
+        expire()
+        now=time.monotonic()
+        with lock:
+            if uid in recent or len(recent)>=10000:return
+            if sum(cid==ident and now-ts<60 for ts,cid in recent.values())>=20:return
+            previous=topics.get(ident,(0,''))[1]
+            draft=drafts.get(ident,(0,None))[1]
+        def forward(body):
+            telegram_api.send(os.environ['GALAY_OWNER_ID'],body)
+        reply,path,next_draft,buttons=dialogue(msg['text'],previous,draft,forward)
+        # Commit a completed transfer before replying, even if the acknowledgement fails.
+        completed=bool(draft and draft['step']=='confirm' and msg['text'].strip()==CONFIRM and not next_draft)
+        if completed:
+            with lock:
+                recent[uid]=(now,ident)
+                drafts.pop(ident,None)
+        telegram_api.send(ident,reply[:3000],keyboard(buttons))
+        with lock:
+            recent[uid]=(now,ident)
+            topics[ident]=(now,path)
+            if next_draft:
+                drafts[ident]=(now,next_draft)
+            else:
+                drafts.pop(ident,None)

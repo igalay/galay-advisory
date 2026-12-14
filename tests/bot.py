@@ -51,3 +51,36 @@ with patch.dict(os.environ,{'GALAY_WEBHOOK_SECRET':'x'*32}),patch('telegram_api.
     send.side_effect=None
     assert post(5,'привет')==200
 print('47 pages, 71 answers, programmes, calendar, private chat, follow-up, duplicate and retry OK')
+
+import re
+checked=0
+for path in lib:
+    html=(platon.ROOT/path).read_text()
+    for q,a in re.findall(r'<summary[^>]*>(.*?)</summary>(.*?)</details>',html,re.S):
+        result,page=platon.answer(platon.clean(q),path)
+        assert result.startswith(platon.clean(a)) and page==path,(q,result)
+        checked+=1
+assert checked==71
+assert 'скидку' in platon.answer('На цене','programs/nego/index.html')[0]
+assert 'пять предложений' in platon.answer('После КП','sales.html')[0]
+assert platon.answer('Для команды','programs/nego/index.html')[1]=='programs/nego/index.html'
+assert platon.answer('Встречи','ai.html')[1]=='ai/article-meeting.html'
+with patch.dict(os.environ,{'GALAY_WEBHOOK_SECRET':'x'*32,'GALAY_OWNER_ID':'99'}),patch('telegram_api.send') as send:
+    task='NEGO для восьми человек'
+    for i,text in enumerate([platon.REQUEST,task,'Неверный контакт','@example_user','да'],10):
+        assert post(i,text)==200
+    assert all(c.args[0]==42 for c in send.call_args_list)
+    assert platon.drafts[42][1]['step']=='confirm'
+    assert post(15,platon.CANCEL)==200 and 42 not in platon.drafts
+    assert post(16,platon.CONFIRM)==200 and 42 not in platon.drafts
+    for i,text in enumerate([platon.REQUEST,task,'test@example.org',platon.EDIT,task,'@example_user'],17):
+        assert post(i,text)==200
+    send.side_effect=[None,OSError()]
+    assert post(23,platon.CONFIRM)==503
+    send.side_effect=None
+    assert post(23,platon.CONFIRM)==200
+    assert post(24,platon.CONFIRM)==200 and 42 not in platon.drafts
+    forwarded=[c.args[1] for c in send.call_args_list if c.args[0]=='99']
+    assert len(forwarded)==1 and task in forwarded[0] and '@example_user' in forwarded[0]
+    assert 'test@example.org' not in forwarded[0]
+print('All 71 verbatim FAQ answers, dialogue, edit, cancel, consent and acknowledgement failure OK')

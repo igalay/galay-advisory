@@ -29,7 +29,7 @@ def allow(ip):
 
 
 def deliver(data):
-    body = 'Заявка с igalay.com\n\n{topic}\n\n{name}\n{email}\n\n{task}'.format(**data)
+    body = 'Заявка с igalay.com\n\n{topic}\n\n{name}\n{reply}\n\n{task}'.format(**data)
     telegram_api.send(os.environ['GALAY_OWNER_ID'], body)
 
 
@@ -70,14 +70,14 @@ def application(env, start_response):
         if not isinstance(payload,dict) or payload.get('website') or payload.get('consent') != 'yes':
             raise ValueError
         data = {}
-        for key, limit in {'name':80,'email':254,'topic':120,'task':1000}.items():
+        for key, limit in {'name':80,'reply':254,'topic':120,'task':1000}.items():
             value = payload.get(key)
             if not isinstance(value,str) or not value.strip() or len(value)>limit:
                 raise ValueError
             if key != 'task' and re.search(r'[\x00-\x1f\x7f]',value):
                 raise ValueError
             data[key] = value.strip()
-        if not re.fullmatch(r"[a-zA-Z0-9_+.'%-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,63}",data['email']):
+        if not platon.valid_contact(data['reply']):
             raise ValueError
     except (ValueError, RecursionError):
         return reply('400 Bad Request')

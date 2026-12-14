@@ -111,7 +111,7 @@ else:
     assert 'Disallow: /' in (root/'robots.txt').read_text()
 print(len(targets),'pages,',len(refs),'local references OK')
 
-sample = dict(name='Тест',email='test@example.org',topic='NEGO',task='Проба',consent='yes')
+sample = dict(name='Тест',reply='test@example.org',topic='NEGO',task='Проба',consent='yes')
 def request(origin='https://igalay.com', **changes):
     body = json.dumps(dict(sample,**changes)).encode()
     env = {'PATH_INFO':'/api/inquiry','REQUEST_METHOD':'POST','HTTP_ORIGIN':origin,
@@ -123,8 +123,12 @@ def request(origin='https://igalay.com', **changes):
 
 with patch('telegram_api.http.client.HTTPSConnection') as api, patch.dict('os.environ',{
     'GALAY_BOT_TOKEN':'1:test','GALAY_OWNER_ID':'42'}):
+    for address in ('@test_user','+375 29 123-45-67','test@example.org'):
+        assert inquiry.platon.valid_contact(address)
+    for address in ('bad','@','123','a@@a.ru'):
+        assert not inquiry.platon.valid_contact(address)
     assert request(consent='') == request(task=' ') == request(website='bot') == 400
-    assert request(topic='test\nBcc: test@example.org') == request(email='bad') == 400
+    assert request(topic='test\nBcc: test@example.org') == request(reply='bad') == 400
     assert request(origin='https://example.org') == 403
     api.assert_not_called()
     response=api.return_value.getresponse.return_value
@@ -132,7 +136,7 @@ with patch('telegram_api.http.client.HTTPSConnection') as api, patch.dict('os.en
     response.read.return_value=b'{"ok":true,"result":{"chat":{"id":42}}}'
     assert request() == 200
     body=json.loads(api.return_value.request.call_args.args[2])
-    assert body['chat_id']=='42' and sample['email'] in body['text']
+    assert body['chat_id']=='42' and sample['reply'] in body['text']
     response.read.return_value=b'{"ok":false}'
     assert request() == 503
     api.side_effect = OSError()

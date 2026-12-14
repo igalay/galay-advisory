@@ -33,14 +33,18 @@ class Preview(BaseHTTPRequestHandler):
             return self.send_error(403)
         try:
             n=int(self.headers.get('Content-Length','0'))
-            if not 0<n<=8192:raise ValueError
+            if not 0<n<=16384:raise ValueError
             data=json.loads(self.rfile.read(n))
             q,context=data['q'],data['context']
             if not isinstance(q,str) or (context!='' and context not in platon.library()):raise ValueError
-            text,page=platon.answer(q[:1200],context)
+            draft=data.get('draft')
+            if draft is not None:
+                if not isinstance(draft,dict) or draft.get('step') not in ('task','contact','confirm'):raise ValueError
+                if not all(isinstance(v,str) for v in draft.values()):raise ValueError
+            text,page,draft,buttons=platon.dialogue(q,context,draft)
         except (TypeError,KeyError,ValueError):
             return self.send_error(400)
-        self.serve(json.dumps(dict(text=text,context=page)).encode(),'application/json')
+        self.serve(json.dumps(dict(text=text,context=page,draft=draft,buttons=buttons)).encode(),'application/json')
 
 
 if __name__=='__main__':
