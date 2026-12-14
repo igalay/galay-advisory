@@ -57,6 +57,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
       assert.equal(await tabs.nth(1).getAttribute('aria-selected'),'true');
       assert.equal(await p.locator('[role=tabpanel]:visible').count(),1);
       await p.goto(base+'contact.html');
+      assert(await p.locator('.ask-platon strong').isVisible());
       assert.equal(await p.getAttribute('.ask-platon a','href'),'https://t.me/galayaibot');
       await p.fill('#name','Тест');await p.fill('#reply','@example_user');await p.fill('#task','Проверка');
       await p.check('[name=consent]');await p.click('[type=submit]');

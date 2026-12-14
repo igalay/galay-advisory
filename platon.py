@@ -1,5 +1,4 @@
 """Private-chat adviser. Index only public pages of the current build."""
-from datetime import datetime
 from functools import lru_cache
 from html import unescape
 import json
@@ -8,7 +7,6 @@ from pathlib import Path
 import re
 import threading
 import time
-from zoneinfo import ZoneInfo
 
 import telegram_api
 import semantic
@@ -34,7 +32,7 @@ GUIDES = {
     'creativenost':'Для поиска новых решений есть CREATIVEНОСТЬ. Какую задачу вы хотите принести на тренинг — придумать продукт, улучшить процесс или найти другой подход к клиентам?'
 }
 MENU = {'keyboard': [[{'text':x} for x in row] for row in
-        [('Консалтинг','Обучение','GALAY AI'),('Календарь','Оставить заявку')]],'resize_keyboard':True}
+        [('Консалтинг','Обучение','GALAY AI'),('Финансовый контроль','Оставить заявку')]],'resize_keyboard':True}
 WELCOME = ('Я Платон, помощник Евгения Галая. Помогу выбрать формат работы и найти условия на сайте. '
            'Что сейчас важнее — разобраться в бизнесе, обучить команду или снять рутину с помощью ИИ? '
            'Можно описать задачу своими словами. Не присылайте личные данные и внутренние документы.')
@@ -71,7 +69,12 @@ def library():
                 segments.append((tokens(heading+' '+clean(m[2])),clean(m[2]),False))
         prices = [clean(name)+' — '+clean(value) for name,value in re.findall(
             r'<h3 class="price-item-title">(.*?)</h3>\s*<div class="price-item-val">(.*?)</div>',html,re.S)]
-        prices += [clean(t) for t in re.findall(r'<h2[^>]*>(.*?)</h2>',html,re.S) if 'BYN' in t]
+        if path.name in ('personal.html','business.html'):
+            prices = [clean(n)+' — '+clean(v) for n,v in re.findall(r'<h3>([^<]+)</h3><strong class="price">([^<]+)</strong>',html)]
+            if path.name=='personal.html':
+                prices.append('Личная консультация — 400 BYN')
+        else:
+            prices += [clean(t) for t in re.findall(r'<h2[^>]*>(.*?)</h2>',html,re.S) if 'BYN' in t]
         if not prices:
             prices=[clean(n)+' — '+clean(v) for n,v in re.findall(
                 r'<h2>([^<]+)</h2>\s*<p class="role">[^<]+</p>\s*<strong class="price">(.*?)</strong>',html,re.S)]
@@ -80,18 +83,7 @@ def library():
 
 
 def calendar(slug=''):
-    items=json.loads((ROOT/'assets/dates.js').read_text().split('=',1)[1].strip().rstrip(';'))
-    now=datetime.now(ZoneInfo('Europe/Minsk')).date().isoformat()
-    lines=[]
-    for e in sorted(items,key=lambda i:(i['start'],i.get('time',''))):
-        if e.get('status')=='draft' or e['start']<now or (slug and e['program']!=slug):
-            continue
-        name=COURSES[e['program']][0] if e['program'] in COURSES else e.get('name','Тренинг')
-        when=' – '.join('.'.join(d.split('-')[::-1]) for d in dict.fromkeys(filter(None,[e['start'],e.get('end')])))
-        lines.append(' · '.join(filter(None,[name,when,e['place'],e.get('time'),'лист ожидания' if e.get('status')=='wait' else 'открыт набор'])))
-    if not lines:
-        return 'Сейчас дат нет. Можно заказать корпоративное обучение.\n'+SITE+'education.html#corporate'
-    return '\n'.join(lines[:6])+'\n'+SITE+'education.html#calendar'
+    return 'Даты корпоративного обучения согласуем с вашей командой. Сколько человек планируют участвовать?\n'+SITE+'education.html#corporate'
 
 
 def normalize(text):
@@ -139,7 +131,8 @@ def match(text,previous):
 
 
 ADVICE={
-    'about.html':'Евгений Галай руководит GALAY ADVISORY и лично ведёт проекты для собственников бизнеса. Был коммерческим директором и партнёром MAUNFELD в Казахстане, директором по продажам маркетплейса OHI-S и членом совета директоров Alterini. Какую задачу хотите обсудить с Евгением?',
+    'about.html':'Евгений Галай руководит GALAY ADVISORY и лично ведёт проекты для собственников бизнеса. Был коммерческим директором и партнёром MAUNFELD в Казахстане, директором по продажам маркетплейса OHI-S, CEO и партнёром в ресторанном бизнесе. В Alterini работает как интерим-менеджер по маркетингу. Какую задачу хотите обсудить с Евгением?',
+    'finance.html':'Поможем настроить управленческий учёт. Сверим прибыль, движение денег и баланс, составим платёжный календарь. Каких цифр сейчас не хватает для решения?',
     'report.html':'В дистрибуционной компании сотрудники вручную объединяли выгрузки из нескольких баз. Мы автоматизировали сбор данных, а команда проверяет готовую сводку. Подготовка отчёта сократилась с двух недель до четырёх часов. Сколько времени занимает ваш отчёт?',
     'consult.html':'Разберём один недавний сбой. Какой результат ждали, кто за него отвечал и в какой момент работа остановилась? По этому примеру можно отличить проблему процесса от нехватки навыков.',
     'inventory.html':'Скидка выгодна, если экономия покрывает хранение и стоимость денег до продажи партии. На сколько дней хватит новой поставки? На странице есть расчёт для сравнения вариантов.',
@@ -162,6 +155,10 @@ def answer(text, previous=''):
         return exact[key]+'\n'+SITE+key.removesuffix('index.html'),key
     if has('оставить заявку|записаться|связаться|телефон|контакты|поговорить с евген'):
         return 'Опишите задачу и оставьте контакт в форме. Евгений получит заявку в Telegram.\n'+SITE+'contact.html\nМожно позвонить по номеру +375 29 692 0617.',previous
+    if has('управленческ.{1,5}учет|финансов.{1,6}контрол|кассов.{1,6}разрыв|платежн.{1,6}календар'):
+        return ADVICE['finance.html']+'\n'+SITE+'finance.html','finance.html'
+    if has('текуч|удержать сотрудник'):
+        return 'Разберём, из каких отделов уходят люди и на каком этапе. Чаще увольняются новички или опытные сотрудники?\n'+SITE+'consult.html','consult.html'
     if has('стратег|стратсесси'):
         return 'На стратегической сессии Евгений поможет руководителям выбрать приоритеты и договориться, кто за что отвечает и в какие сроки. Какое решение вы хотите принять и кто будет участвовать?\n'+SITE+'strategy.html','strategy.html'
     slug=next((s for s,(_,pattern) in COURSES.items() if has(pattern)),'')

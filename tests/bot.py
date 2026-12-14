@@ -10,11 +10,12 @@ import inquiry
 import platon
 
 lib=platon.library()
-assert len(lib)==47 and sum(f for ps,_ in lib.values() for _,_,f in ps)==71
+assert len(lib)==48 and sum(f for ps,_ in lib.values() for _,_,f in ps)==71
 for slug,(name,_) in platon.COURSES.items():
     path='programs/'+slug+'/index.html'
     assert not lib[path][1] and 'BYN' not in platon.answer('А сколько стоит?',path)[0]
 for q,expected in [
+    ('Настроить управленческий учет','finance.html'),
     ('Разработать стратегию','strategy.html'),
     ('хочу обучиться менеджменту','МЕНЕДЖЕР4К'),
     ('Что есть для переговоров?', 'programs/nego/'),('Тренинг по продажам','prodazhi-eto-sex'),
@@ -28,12 +29,8 @@ for q,expected in [
     ('Работает ли это из Беларуси?', 'первой встрече')]:
     result,_=platon.answer(q)
     assert expected in result,(q,result)
-with patch.object(Path,'read_text',return_value='window.GALAY_DATES = '+json.dumps([
-        dict(start=d,program='nego',place=x,status=s) for d,x,s in [
-        ('2099-11-11','Минск','wait'),('2099-12-11','Гомель','draft'),('2000-01-01','Полоцк','open')]])+';'):
-    text=platon.calendar()
-    assert 'Минск' in text and 'лист ожидания' in text and 'Гомель' not in text and 'Полоцк' not in text
-    assert 'Минск' not in platon.calendar('feedback')
+assert 'корпоративного обучения' in platon.calendar('nego')
+assert '#calendar' not in platon.calendar()
 def post(i,text,secret='x'*32,kind='private'):
     data=json.dumps(dict(update_id=i,message=dict(chat=dict(id=42,type=kind),text=text))).encode()
     env={'PATH_INFO':'/api/platon','REQUEST_METHOD':'POST','CONTENT_TYPE':'application/json',
@@ -52,7 +49,7 @@ with patch.dict(os.environ,{'GALAY_WEBHOOK_SECRET':'x'*32}),patch('telegram_api.
     assert post(5,'привет')==503
     send.side_effect=None
     assert post(5,'привет')==200
-print('47 pages, 71 answers, programmes, calendar, private chat, follow-up, duplicate and retry OK')
+print('48 pages, 71 answers, programmes, calendar, private chat, follow-up, duplicate and retry OK')
 
 import re
 checked=0

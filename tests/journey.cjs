@@ -89,7 +89,7 @@ for(let i=1;i<=7;i++){
 }
 await p.goto(url+'ai/personal.html')
 await p.click('#lux a.pick')
-assert.match(await p.inputValue('#topic'),/Доступный люкс/)
+assert.match(await p.inputValue('#topic'),/ИИ для работы/)
 assert.deepStrictEqual(errors,[])
 await b.close()
 })().catch(e=>{console.error(e);process.exit(1)})

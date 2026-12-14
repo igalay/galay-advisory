@@ -32,29 +32,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(event.status,'wait');
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.evaluate(()=>window.onbeforeunload=null);
- const data=[event,...['11','20','19','18'].map(d=>({...event,start:'2099-05-'+d,program:'feedback',status:d==='11'?'draft':'open'})),{...event,start:'2000-01-01'}];
- await p.addInitScript(events=>document.addEventListener('DOMContentLoaded',()=>{
-   const box=document.querySelector('[data-calendar]');
-   if(box)GalayCalendar.render(box,events);
- }),data);
- for(const width of [320,1440]){
-  await p.setViewportSize({width,height:880});
-  await p.goto(base+'programs/executive4k/index.html');
-  assert.equal(await p.locator('[data-calendar]:visible,[data-open-group]:visible').count(),0);
-  for(const [file,count] of [['index.html',3],['education.html',4],['programs/nego/index.html',1]]){
+ await p.addInitScript(e=>window.GALAY_DATES=[e],event);
+ for(const file of ['index.html','education.html','programs/nego/index.html']){
    await p.goto(base+file);
-   assert.equal(await p.locator('.session').count(),count);
-   if(file.startsWith('programs/')){
-     assert(await p.locator('.price-section').isVisible());
-     await p.locator('.price-item.t2 a[href*="contact"]').click();
-     assert.match(await p.inputValue('#topic'),/NEGO — Gold/);
-     await p.goto(base+file);
-   }
-   assert.equal(await p.locator('.session time').first().getAttribute('datetime'),'2099-05-17');
-   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   await p.locator('.session .enrol').first().click();
-   assert.match(await p.inputValue('#topic'),/NEGO.*Лист ожидания.*17.*Минск/);
-  }
+   assert.equal(await p.locator('[data-calendar],[data-open-group],a[href="#calendar"],.price-section').count(),0);
  }
- await browser.close();assert.deepEqual(errors,[]);console.log('Editor, dates, filters and registration OK');
+ await browser.close();assert.deepEqual(errors,[]);console.log('Standalone editor preserved, public enrolment disabled');
 })().catch(e=>{console.error(e);process.exit(1)});

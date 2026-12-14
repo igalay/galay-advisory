@@ -4,6 +4,7 @@ from html import escape, unescape
 from pathlib import Path
 import json
 import course
+import ai_offers
 import re
 import shutil
 import subprocess
@@ -28,11 +29,9 @@ pages = list(root.glob('*.html'))
 for directory in ('programs','ai'):
     pages.extend((root / directory).rglob('*.html'))
 shutil.copytree(root/'assets', out/'assets')
-if args.production:
-    calendar = out/'assets/dates.js'
-    entries = json.loads(calendar.read_text().split('=',1)[1].strip().rstrip(';'))
-    visible = [item for item in entries if item.get('status') != 'draft']
-    calendar.write_text('window.GALAY_DATES = '+json.dumps(visible,ensure_ascii=False)+';\n')
+# Keep the editor in the repository, outside the public bundle.
+for asset in ('dates.js','calendar.js'):
+    (out/'assets'/asset).unlink()
 if args.optimize:
     subprocess.run(['node',str(root/'optimize.cjs'),str(out)],check=True)
 notes = json.loads((root/'notes.json').read_text(encoding='utf8'))
@@ -40,7 +39,7 @@ urls = []
 organization = {'@type':'Organization','@id':origin+'/#company','name':'GALAY ADVISORY',
     'url':origin+'/', 'logo':origin+'/assets/mark.png','telephone':'+375296920617',
     'email':'evgeniy@igalay.com','founder':{'@type':'Person','@id':origin+'/about.html#founder','name':'Евгений Галай'}}
-services = {'strategy.html','interim.html','inventory.html','sales.html','consult.html','education.html','ai.html','audit.html','pilot.html','learn.html'}
+services = {'finance.html','strategy.html','interim.html','inventory.html','sales.html','consult.html','education.html','ai.html','audit.html','pilot.html','learn.html'}
 
 def make_note(note):
     base = (root/'about.html').read_text()
@@ -69,10 +68,22 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
     slug = page.parent.name
     text = make_note(notes[slug]) if slug in notes else page.read_text(encoding='utf8')
     text = text.replace('https://igalay.com/o-trenere/', prefix+'about.html')
+    for group in ('business','personal'):
+        marker=f'<!-- {group}-offers -->'
+        if marker in text:
+            text=text.replace(marker,ai_offers.render(group=='business',path.startswith('ai/'),path==f'ai/{group}.html'))
     if path == 'education.html':
-        cards = ''.join('<a href="'+key+'/index.html"><strong>Статья</strong><span>'+escape(n['title'])+'</span></a>'
-                        for key,n in notes.items())
-        text = text.replace('<section class="next" id="corporate">','<section class="cases"><h2>Материалы для команды</h2>'+cards+'</section><section class="next" id="corporate">')
+        topics = {
+            'feedback':('Развитие сотрудников','Как научить взрослого новому навыку','Что делать, если после тренинга руководитель по-прежнему исправляет отчёты за сотрудников.'),
+            'creativenost':('Клиентский опыт','Как помочь покупателю у полки','Что можно узнать о товаре со смартфона и как проверить, стало ли проще выбирать.'),
+            'executive4k':('Управление','Как дать команде больше самостоятельности','Как договориться о бюджете и границах решений, чтобы сотрудники могли действовать сами.'),
+            'nego':('Переговоры','Как проверить, что вы поняли клиента','Короткое упражнение для отдела продаж. Одна фраза поможет вовремя заметить недопонимание.')}
+        cards = ''
+        for key,n in notes.items():
+            topic,headline,description=topics[n['program']]
+            cards += (f'<a href="{key}/index.html"><span class="kicker">{topic}</span>'
+                      f'<h3>{headline}</h3><p>{description}</p><span class="read-link">Читать материал →</span></a>')
+        text = text.replace('<section class="next" id="corporate">','<section class="team-library"><h2>Материалы для команды</h2><div>'+cards+'</div></section><section class="next" id="corporate">')
     if args.production:
         text = re.sub(r'href="((?:[.][.]/)*)([^"]*/)?index.html"',lambda m:'href="'+(m[1] or '')+(m[2] or ('' if m[1] else './'))+'"',text)
     if path == 'ai/privacy.html':
@@ -125,9 +136,6 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
                         ('ЕВГЕНИЙ ГАЛАЙ','Евгений Галай'),('БОЛЬШЕ О ТРЕНЕРЕ','Больше о тренере'),
                         ('СКАЧАТЬ В PDF','Скачать программу в PDF')]:
             text=text.replace('>'+old+'<','>'+new+'<')
-        offer=re.search(r'<details><summary>Публичная оферта</summary><div class="answer">(.*?)</div></details>',text,re.S)
-        if offer:
-            text=text.replace('Стоимость указана за одного участника.</p>', 'Стоимость указана за одного участника.</p>'+offer[1],1)
         corporate_faq = {
             'Как записаться на тренинг?': ('Как рассчитать стоимость обучения?', 'Укажите число участников, город, желаемые даты и задачу команды. Евгений предложит формат и рассчитает стоимость для вашей компании.'),
             'Что делать, если тренинг мне не подошёл?': ('Как подготовиться к тренингу?', 'Выберите один-два рабочих примера, которые хотите разобрать. Уберите имена клиентов и конфиденциальные данные.'),
@@ -137,13 +145,12 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         for old,(question,answer) in corporate_faq.items():
             text=re.sub('<details><summary>'+re.escape(old)+'</summary>.*?</details>',
                 f'<details><summary>{question}</summary><div class="answer"><p>{answer}</p></div></details>',text,flags=re.S)
-        actions = ('<div class="card-footer course-actions"><a class="btn" href="../../contact.html" data-topic="Корпоративное обучение">Заказать для компании</a>'
-                   '<a href="#calendar" data-open-group hidden>Открытая группа</a></div>')
+        actions = ('<div class="card-footer course-actions"><a class="btn" href="../../contact.html" '
+                   'data-topic="Корпоративное обучение">Заказать для компании</a></div>')
         if '<div class="card-footer">' in text:
             text=re.sub(r'<div class="card-footer">.*?</div>',actions,text,count=1)
         else:
             text=re.sub(r'(<div class="card-text">.*?</div>)',lambda m:m.group()+actions,text,count=1)
-        text=text.replace('<div class="section target-section"',f'<section class="schedule" id="calendar" data-calendar="{slug}" hidden></section><div class="section target-section"',1)
         text = course.layout(text,slug)
         jumps = []
         for section,label in [('target','Для кого'),('plan','Программа'),('methods','Методы'),
@@ -155,10 +162,11 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         price = '<div class="section price-section" id="course-price">'
         if price not in text:
             raise ValueError(path)
-        text=text.replace(price, '<section id="course-price" class="company-quote"><h2>Корпоративное обучение</h2>'
-            '<p>Стоимость зависит от формата и числа участников. Расскажите, чему хотите научить команду, где и когда планируете тренинг.</p>'
-            '<a class="btn" href="../../contact.html" data-topic="Корпоративное обучение">Запросить расчёт</a></section>'
-            '<div class="section price-section" data-open-group hidden>',1)
+        start=text.index(price)
+        end=text.index('<div class="section faq-section"',start)
+        text=text[:start]+('<section id="course-price" class="company-quote"><h2>Стоимость для компании</h2>'
+            '<p>Цена зависит от формата и числа участников. Расскажите, чему хотите научить команду, где и когда планируете тренинг.</p>'
+            '<a class="btn" href="../../contact.html" data-topic="Корпоративное обучение">Запросить расчёт</a></section>')+text[end:]
         marker = '<div class="program-wrap">'
         if marker not in text:
             marker = '<div class="card">'
@@ -170,8 +178,6 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
     if first_section < 0:
         first_section = len(text)
     text = text[:first_section].replace('<h3','<h2').replace('</h3>','</h2>') + text[first_section:]
-    if path in ('index.html','education.html') or program:
-        text=text.replace('</head>',f'<script defer src="{prefix}assets/dates.js"></script><script defer src="{prefix}assets/calendar.js"></script></head>')
     if args.metrics and args.production:
         text = text.replace('</head>','<meta name="metrics" content="/api/metrics"></head>')
         if path == 'privacy.html':
@@ -180,6 +186,10 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         text = text.replace('id="inquiry-form"', 'id="inquiry-form" data-endpoint="/api/inquiry"')
     text = text.replace('GALAY ADVISORY — управленческий консалтинг. Помогаем собственникам развивать бизнес и проводим изменения вместе с их командами.',
         'Управленческий консалтинг, корпоративное обучение, внедрение ИИ для бизнеса.')
+    text=text.replace('внедрение ИИ для бизнеса.</p></div><div class="footer-group">',
+        'внедрение ИИ для бизнеса.</p><a class="company-pdf" download="GALAY-Advisory.pdf" '
+        f'href="{prefix}assets/galay-advisory.pdf">Скачать реквизиты <span>PDF ↓</span></a></div><div class="footer-group">')
+    text=text.replace('Связаться </a>','Связаться</a>')
     text = text.replace('<span>Дизайн и разработка — GALAY</span>',
         '<span class="credit">Разработка и дизайн — <a href="https://ai.igalay.com/">ai.igalay.com</a></span>')
     text = text.replace('noindex, nofollow','index, follow' if args.production else 'noindex, nofollow')
@@ -202,7 +212,7 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
             trail.append(('Обучение',origin+'/education.html'))
         elif path in ('alterini.html','report.html'):
             trail.append(('Проекты',origin+'/projects.html'))
-        elif path in ('strategy.html','sales.html','inventory.html','interim.html'):
+        elif path in ('finance.html','strategy.html','sales.html','inventory.html','interim.html'):
             trail.append(('Консалтинг',origin+'/consult.html'))
         elif path in ('pilot.html','audit.html','learn.html'):
             trail.append(('GALAY AI',origin+'/ai.html'))
@@ -235,6 +245,7 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
                      '<script defer src="assets/home.js"></script>'])
         tags.append('<link rel="preload" href="assets/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>')
     tags.append(f'<link rel="stylesheet" href="{prefix}assets/interaction.css">')
+    tags.append(f'<link rel="stylesheet" href="{prefix}assets/offers.css">')
     text = text.replace('</head>','\n'.join(tags)+'</head>')
     # Reserve mobile navigation and media geometry before deferred scripts run.
     text = text.replace('<meta charset="utf-8">','<meta charset="utf-8"><script>document.documentElement.classList.add("js")</script>',1)

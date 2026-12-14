@@ -90,9 +90,11 @@ for file in root.rglob('*.html'):
         if file!=root/'index.html':
             assert any(g['@type']=='BreadcrumbList' for g in graph)
     assert 'assets/practice.css' in source
+    assert 'data-open-group' not in source and '#calendar' not in source
+    assert 'download="GALAY-Advisory.pdf"' in source,file
     assert ('noindex' in doc.meta['robots']) != live
     assert 'тестовой форме' not in source and 'Тестовая форма' not in source
-assert len(targets) == 48
+assert len(targets) == 49
 for src,dest,fragment in refs:
     assert dest.is_file() and root in dest.parents, (src,dest)
     assert not fragment or fragment in targets[dest], (src,dest,fragment)

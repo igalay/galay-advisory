@@ -27,7 +27,7 @@ body #main .eduhero h1{font-size:clamp(2.125rem,4.5vw,4rem);margin-bottom:.6em}
   body #main .eduhero h1{font-size:clamp(2rem,10vw,3.8rem)}
   .education-art{width:min(84%,360px);margin:0 auto;padding:7%}
   #main .inquiry .ask-platon{padding-top:12px;margin-top:12px}
-  #main .ask-platon :is(strong,p){display:none}
+  #main .ask-platon :is(strong,p){display:block;font-size:16px;line-height:1.45}
 }
 @media(max-width:1024px){
   .js header .menu-toggle{display:flex;gap:9px;align-items:center;justify-content:center;min-height:44px;padding-inline:12px}

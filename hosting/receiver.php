@@ -35,42 +35,22 @@ function words(string $q): array {
     return $terms;
 }
 
-function schedule(string $path): string {
-    $kb=knowledge();
-    $dates=$kb['dates'];
-    $file=dirname(__DIR__).'/igalay.com/assets/dates.js';
-    if(is_readable($file) && filesize($file)<200000){
-        $src=trim(file_get_contents($file));
-        if(preg_match('~^window\.GALAY_DATES\s*=\s*(\[.*\]);?$~s',$src,$m)){
-            $items=json_decode($m[1],true);
-            if(is_array($items))$dates=$items;
-        }
-    }
-    $lines=[];
-    foreach($dates as $e){
-        $course='programs/'.($e['program']??'').'/index.html';
-        if(($e['status']??'')==='draft'||($e['start']??'')<date('Y-m-d')||(str_starts_with($path,'programs/')&&$path!==$course))continue;
-        $name=$kb['pages'][$course]['title']??($e['name']??'Тренинг');
-        $when=date('d.m.Y',strtotime($e['start']));
-        if(!empty($e['end'])&&$e['end']!==$e['start'])$when.=' – '.date('d.m.Y',strtotime($e['end']));
-        $lines[$e['start'].($e['time']??'') . count($lines)]=implode(' · ',array_filter([$name,$when,$e['place'],$e['time']??'',($e['status']??'')==='wait'?'Лист ожидания':'Набор открыт']));
-    }
-    ksort($lines);
-    return $lines?implode("\n",array_slice($lines,0,6)):"Ближайшие даты пока не объявлены. Можно заказать корпоративное обучение.";
-}
-
 function consult(string $value,string &$page): string {
     $kb=knowledge();$q=normalized($value);$pages=$kb['pages'];
     $has=static fn(string $pattern)=>preg_match('~'.$pattern.'~u',$q)===1;
     if($has('^(start|help|привет|меню|здравствуйте|добрый день|начать|reset)( |$)') && count(explode(' ',$q))<=2){
         $page='';
-        return 'Здравствуйте! Я Платон, помощник Евгения Галая. Помогу выбрать тренинг, обсудить задачу для консалтинга или найти применение ИИ в вашей работе. С чего начнём?';
+        return 'Здравствуйте! Я Платон, ваш персональный ИИ-менеджер. Помогу выбрать тренинг, обсудить задачу для консалтинга или найти применение ИИ в вашей работе. С чего начнём?';
     }
     if(isset($kb['faq'][$q])){
         $matches=$kb['faq'][$q];$page=isset($matches[$page])?$page:array_key_first($matches);
         return $matches[$page];
     }
     if($has('контакт|позвонить|телефон|как связаться'))return 'Евгений Галай · +375 29 692 0617. Можно также нажать «Оставить заявку» прямо здесь.';
+    if($has('управленческ.{1,5}учет|финансов.{1,6}контрол|кассов.{1,6}разрыв|платежн.{1,6}календар')){
+        $page='finance.html';
+        return $pages[$page]['body'];
+    }
     if($has('стратег|стратсесси')){
         $page='strategy.html';
         return 'На стратегической сессии Евгений поможет руководителям выбрать приоритеты и договориться, кто за что отвечает и в какие сроки. Какое решение вы хотите принять и кто будет участвовать?';
@@ -81,7 +61,7 @@ function consult(string $value,string &$page): string {
     $ai=$has('(^| )(ии|ai)( |$)|нейросет|chatgpt|автоматизац');
     if($has('календар|ближайш|расписан|когда (старт|набор|будет|тренинг)|открыт.{1,5}групп|(^| )дат[ыау]( |$)')){
         $page=$course?:($q==='календарь'?'education.html':$page);
-        return schedule($page);
+        return 'Даты корпоративного обучения согласуем с вашей командой. Сколько человек планируют участвовать?';
     }
     $path='';
     if($has('альтерини|alterini|этикетк'))$path='alterini.html';
@@ -140,7 +120,7 @@ function consult(string $value,string &$page): string {
 }
 
 function dialog(string $value,array &$state,callable $forward): array {
-    $menu=[['Консалтинг','Обучение','GALAY AI'],['Календарь','Оставить заявку']];
+    $menu=[['Консалтинг','Обучение','GALAY AI'],['Финансовый контроль','Оставить заявку']];
     $cancel=[['Отмена']];
     $confirm='Подтверждаю отправку';
     $controls=[[$confirm],['Изменить заявку','Отмена']];

@@ -9,7 +9,7 @@ sys.path.insert(0,str(base))
 import platon
 
 pages=platon.library()
-assert len(pages)==47
+assert len(pages)==48
 content={}
 for path,(parts,prices) in pages.items():
     html=(platon.ROOT/path).read_text()
@@ -22,8 +22,7 @@ for path,(parts,prices) in pages.items():
 for q in ['Консалтинг','Обучение','Проекты','GALAY AI']:
     answer,path=platon.answer(q)
     content[path]['body']=answer.split('\nhttps://')[0]
-dates=json.loads((platon.ROOT/'assets/dates.js').read_text().split('=',1)[1].strip().rstrip(';'))
-data=dict(pages=content,faq=platon.questions(),dates=[e for e in dates if e.get('status')!='draft'],
+data=dict(pages=content,faq=platon.questions(),
           routes={slug:v[1] for slug,v in platon.COURSES.items()})
 code=(base/'hosting/receiver.php').read_text()
 assert code.count('__KNOWLEDGE__')==1

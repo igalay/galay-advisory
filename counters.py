@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import sqlite3
 
-SECTIONS = set('home inventory interim sales strategy projects programs education ai consult about contact other'.split())
+SECTIONS = set('home inventory interim sales finance strategy projects programs education ai consult about contact other'.split())
 EVENTS = set('view phone email contact started accepted failed draft estimate recommend'.split())
 
 
