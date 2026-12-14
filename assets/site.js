@@ -13,7 +13,7 @@ function prepareContact(link) {
   const label = link.dataset.topic || offer || link.textContent.trim();
   let topic = heading+' — '+label;
   if (link.closest('header')) topic = heading;
-  if (document.querySelector('.cover')) topic = 'Задача для GALAY ADVISORY';
+  if (document.querySelector('.cover')) topic = link.dataset.topic || 'Задача для GALAY ADVISORY';
   if (document.querySelector('.quiz-result')) topic = 'GALAY AI — '+heading;
   if (sectionName()==='education' && link.dataset.topic) topic = link.dataset.topic;
   url.searchParams.set('from',sectionName());
