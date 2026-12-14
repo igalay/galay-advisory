@@ -10,7 +10,7 @@ import tempfile
 
 parser = ArgumentParser()
 parser.add_argument('--production', action='store_true', help='Allow indexing at igalay.com')
-parser.add_argument('--smtp', action='store_true', help='Use same-origin POST /api/inquiry')
+parser.add_argument('--telegram', action='store_true', help='Use same-origin POST /api/inquiry')
 parser.add_argument('--pdf-dir', type=Path, help='Directory containing an existing wp-content/ copy')
 parser.add_argument('--metrics', action='store_true', help='Enable same-origin aggregate counters')
 parser.add_argument('--pdf', action='store_true', help='Bundle the linked public WordPress PDFs')
@@ -27,6 +27,11 @@ pages = list(root.glob('*.html'))
 for directory in ('programs','ai'):
     pages.extend((root / directory).rglob('*.html'))
 shutil.copytree(root/'assets', out/'assets')
+if args.production:
+    calendar = out/'assets/dates.js'
+    entries = json.loads(calendar.read_text().split('=',1)[1].strip().rstrip(';'))
+    visible = [item for item in entries if item.get('status') != 'draft']
+    calendar.write_text('window.GALAY_DATES = '+json.dumps(visible,ensure_ascii=False)+';\n')
 if args.optimize:
     subprocess.run(['node',str(root/'optimize.cjs'),str(out)],check=True)
 notes = json.loads((root/'notes.json').read_text(encoding='utf8'))
@@ -66,7 +71,7 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
     if path == 'education.html':
         cards = ''.join('<a href="'+key+'/index.html"><strong>Статья</strong><span>'+escape(n['title'])+'</span></a>'
                         for key,n in notes.items())
-        text = text.replace('<section class="next">','<section class="cases"><h2>Материалы для команды</h2>'+cards+'</section><section class="next">')
+        text = text.replace('<section class="next" id="corporate">','<section class="cases"><h2>Материалы для команды</h2>'+cards+'</section><section class="next" id="corporate">')
     if args.production:
         text = re.sub(r'href="((?:[.][.]/)*)([^"]*/)?index.html"',lambda m:'href="'+(m[1] or '')+(m[2] or ('' if m[1] else './'))+'"',text)
     if path == 'ai/privacy.html':
@@ -109,6 +114,26 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
     if program:
         text = text.replace('Просто нажмите «Записаться» — в Telegram вы получите информацию о дальнейших шагах.',
             'Выберите вариант участия и нажмите «Обсудить участие». Укажите число участников и удобные даты. Ответ придёт на ваш email. Запись подтверждаем после согласования условий.')
+        text = text.replace('Выберите вариант участия и нажмите «Обсудить участие». Укажите число участников и удобные даты. Ответ придёт на ваш email. Запись подтверждаем после согласования условий.', 'Выберите дату открытой группы и нажмите «Записаться». Если дат пока нет, оставьте запрос на следующий набор. Для отдельного тренинга выберите «Заказать для компании». Участие подтверждаем после согласования условий.')
+        text = text.replace('Уточните даты и стоимость до записи. Для корпоративной группы согласуем программу и условия отдельно.', 'Варианты для открытой группы. Уточните стоимость перед записью. Для компании рассчитаем программу отдельно.')
+        text = re.sub(r'<div class="faq-item"><h3 class="faq-item-title">(.*?)</h3><div class="faq-item-content">(.*?)</div></div>',
+                      r'<details><summary>\1</summary><div class="answer">\2</div></details>',text,flags=re.S)
+        if 'faq-item-title' in text or '<details>' not in text:
+            raise ValueError('Check FAQ markup in '+path)
+        for old,new in [('ДЛЯ КОГО ОБУЧЕНИЕ','Для кого обучение'),('МЕТОДЫ ОБУЧЕНИЯ','Методы обучения'),
+                        ('КАК ПРОЙДУТ 3 ДНЯ ТРЕНИНГА','Как пройдут три дня тренинга'),
+                        ('как пройдут 2 дня тренинга','Как пройдут два дня тренинга'),
+                        ('ОТВЕТЫ НА ВОПРОСЫ','Вопросы и ответы'),('ТРЕНИНГИ ПРОХОДИЛИ','Участники тренингов'),
+                        ('ЕВГЕНИЙ ГАЛАЙ','Евгений Галай'),('БОЛЬШЕ О ТРЕНЕРЕ','Больше о тренере'),
+                        ('СКАЧАТЬ В PDF','Скачать программу в PDF')]:
+            text=text.replace('>'+old+'<','>'+new+'<')
+        actions = ('<div class="card-footer course-actions"><a class="btn" href="#calendar">Открытая группа</a>'
+                   '<a href="../../contact.html" data-topic="Заказать для компании">Заказать для компании</a></div>')
+        if '<div class="card-footer">' in text:
+            text=re.sub(r'<div class="card-footer">.*?</div>',actions,text,count=1)
+        else:
+            text=re.sub(r'(<div class="card-text">.*?</div>)',lambda m:m.group()+actions,text,count=1)
+        text=text.replace('<div class="section target-section"',f'<section class="schedule" id="calendar" data-calendar="{slug}"><h2>Открытая группа</h2><a href="../../contact.html" data-topic="Открытая группа">Уточнить даты →</a></section><div class="section target-section"',1)
         jumps = []
         for section,label in [('target','Для кого'),('plan','Программа'),('methods','Методы'),
                               ('price','Стоимость'),('faq','Вопросы'),('about','Тренер')]:
@@ -127,14 +152,16 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
     if first_section < 0:
         first_section = len(text)
     text = text[:first_section].replace('<h3','<h2').replace('</h3>','</h2>') + text[first_section:]
+    if path in ('index.html','education.html') or program:
+        text=text.replace('</head>',f'<script defer src="{prefix}assets/dates.js"></script><script defer src="{prefix}assets/calendar.js"></script></head>')
     if args.metrics and args.production:
         text = text.replace('</head>','<meta name="metrics" content="/api/metrics"></head>')
         if path == 'privacy.html':
             text = text.replace('Тест подбора формата', 'Сайт считает просмотры разделов, использование расчётов и обращения по дням. Счётчики не содержат идентификаторов посетителей, адресов электронной почты, текста заявок или введённых чисел. Тест подбора формата')
-    if path == 'contact.html' and args.smtp:
+    if path == 'contact.html' and (args.telegram or args.production):
         text = text.replace('id="inquiry-form"', 'id="inquiry-form" data-endpoint="/api/inquiry"')
     text = text.replace('GALAY ADVISORY — управленческий консалтинг. Помогаем собственникам развивать бизнес и проводим изменения вместе с их командами.',
-        'Управленческий консалтинг Евгения Галая, корпоративное обучение и внедрение ИИ для бизнеса.')
+        'Управленческий консалтинг Евгения Галая, открытые и корпоративные тренинги, внедрение ИИ для бизнеса.')
     text = text.replace('noindex, nofollow','index, follow' if args.production else 'noindex, nofollow')
     if not mirror:
         urls.append(url)
@@ -167,6 +194,7 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         schema['@graph'].append({'@type':'Article','headline':notes[slug]['title'],
                                   'author':{'@id':organization['@id']},'url':url})
     tags = [f'<link rel="stylesheet" href="{prefix}assets/practice.css">',
+            f'<link rel="stylesheet" href="{prefix}assets/type.css">',
             f'<link rel="canonical" href="{url}">',
             f'<link rel="icon" href="{prefix}assets/mark.png">',
             '<meta name="referrer" content="strict-origin-when-cross-origin">']
@@ -243,4 +271,4 @@ for stale in previous:
     if stale.suffix.lower() in {'.html','.css','.js','.xml','.pdf','.webp','.png','.jpg','.woff2','.svg'} or stale.name=='robots.txt':
         stale.unlink()
 stage.cleanup()
-print(f'{len(pages)+len(notes)} pages + 404, {len(urls)} primary URLs, production={args.production}, smtp={args.smtp}')
+print(f'{len(pages)+len(notes)} pages + 404, {len(urls)} primary URLs, production={args.production}, telegram={args.telegram}')
