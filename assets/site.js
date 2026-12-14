@@ -7,11 +7,15 @@ document.addEventListener('click', event => {
   const link = event.target.closest('main a[href*="contact.html"]');
   if (!link) return;
   const url = new URL(link.href);
-  const offer = link.closest('.price-item')?.querySelector('.price-item-title')?.textContent.trim();
+  const offer = link.closest('.price-item')?.querySelector('.price-item-title')?.textContent.trim()
+    || link.closest('.ai-content .card')?.querySelector('h2,h3')?.textContent.trim()
+    || link.closest('.ai-content section')?.querySelector('h2')?.textContent.trim();
   const label = (offer || link.textContent).trim().replace(/\s+/g,' ');
   const heading = document.querySelector('h1')?.innerText.replace(/\s+/g,' ');
   const topic = document.querySelector('.cover') ? 'Задача для GALAY ADVISORY' :
-    (heading + ' — ' + label).slice(0,120);
+    (document.querySelector('.quiz-result') ? 'GALAY AI — '+heading :
+    (heading + ' — ' + label)).slice(0,120);
+  url.searchParams.set('from', sectionName());
   url.searchParams.set('topic', topic.replace(/\s+/g,' '));
   link.href = url;
 });
@@ -19,7 +23,21 @@ const form = document.querySelector('#inquiry-form');
 if (form) {
   const field = key => form.elements.namedItem(key);
   const topic = new URLSearchParams(location.search).get('topic');
-  if (topic) field('topic').value = topic.slice(0,120);
+  if (topic) field('topic').defaultValue = topic.replace(/[\x00-\x1f]/g,' ').trim().slice(0,120);
+  const params = new URLSearchParams(location.search);
+  const source = params.get('from');
+  const examples = {
+    education:'Для кого нужен тренинг и что участники должны уметь после него?',
+    programs:'Сколько будет участников и какой формат вам подходит?',
+    ai:'Какую операцию хотите поручить ИИ и как проверяете результат сейчас?',
+    sales:'На каком этапе чаще всего останавливаются сделки?',
+    inventory:'На каких условиях поставщик предлагает увеличить заказ?',
+    interim:'Что предстоит изменить и к какому сроку?',
+    projects:'Что в вашей компании происходит похожим образом?'
+  };
+  if (Object.hasOwn(examples,source)) field('task').placeholder = examples[source];
+  field('email').pattern = '.+@.+[.][a-zA-Z]{2,63}';
+  field('email').title = 'Например, name@company.by';
   const send = form.querySelector('[type=submit]');
   const status = document.querySelector('#form-status');
   const backup = document.querySelector('#backup');
@@ -62,9 +80,11 @@ if (form) {
     if (!direct) {
       backup.hidden = false;
       status.textContent = 'Если почта не открылась, скопируйте текст ниже.';
+      countEvent('draft');
       location.href = 'mailto:evgeniy@igalay.com?subject=' + encodeURIComponent(data.topic) + '&body=' + encodeURIComponent(message);
       return;
     }
+    form.querySelectorAll('input,textarea').forEach(input=>input.disabled=true);
     send.disabled = true;
     status.textContent = 'Отправляем…';
     const controller = new AbortController();
@@ -78,11 +98,92 @@ if (form) {
       status.textContent = 'Почтовый сервер принял заявку. Ответ придёт на указанный email.';
       document.dispatchEvent(new CustomEvent('galay:inquiry'));
     } catch {
+      countEvent('failed');
       status.textContent = 'Отправку подтвердить не удалось. Напишите Евгению напрямую или позвоните.';
       backup.hidden = false;
     } finally {
       clearTimeout(timer);
+      form.querySelectorAll('input,textarea').forEach(input=>input.disabled=false);
       send.disabled = false;
     }
   };
 }
+
+const skill = document.querySelector('#skill');
+if (skill) {
+  skill.parentElement.hidden = false;
+  const suggest = () => {
+    const box = document.querySelector('#recommend');
+    box.replaceChildren();
+    if (!skill.value) return;
+    const program = document.querySelector('.programs a[href*="/'+skill.value+'/"]');
+    if (!program) return;
+    const anchor = document.createElement('a');
+    anchor.href = program.href;
+    anchor.textContent = program.innerText.split('\n')[0].trim()+' →';
+    box.append('Подойдёт программа', anchor);
+  };
+  skill.addEventListener('change',suggest);
+  suggest();
+}
+for (const calculator of document.querySelectorAll('.estimator')) {
+  calculator.hidden = false;
+  const fields = [...calculator.querySelectorAll('input')];
+  const output = calculator.querySelector('output');
+  const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:2});
+  const compute = () => {
+    if (fields.some(f=>!f.value || !f.validity.valid)) {
+      output.textContent = 'Проверьте значения. Заполните все поля в допустимом диапазоне.';
+      return;
+    }
+    const [a,b,c,d,e,f] = fields.map(i=>i.valueAsNumber);
+    if (calculator.dataset.model === 'inventory') {
+      const total = c*b*(1-d/100);
+      const change = Math.round((total-a*b)*100)/100;
+      const effect = change>0?'Доплата':change<0?'Снижение платежа':'Изменение платежа';
+      output.textContent = 'Первый заказ — '+format(a*b)+' BYN, новый — '+format(total)+' BYN. '+effect+' — '+format(Math.abs(change))+' BYN. Скидка на весь новый объём — '+format(c*b*d/100)+' BYN.';
+    } else {
+      const hours = a*(b-c)/60;
+      const effect = hours*d-f;
+      output.textContent = (hours<0?'Дополнительная нагрузка':'Освободится')+' — '+format(Math.abs(hours))+' ч в месяц. Эффект за вычетом поддержки — '+format(effect)+' BYN в месяц. '+
+        (effect<=0?'При этих условиях окупаемости нет.':e===0?'Начальных вложений нет.':'Расчётная окупаемость — '+format(Math.ceil(e/effect*100)/100)+' мес.');
+    }
+  };
+  calculator.addEventListener('input',compute);
+  calculator.addEventListener('input',()=>countEvent('estimate'),{once:true});
+  calculator.querySelector('button').onclick=()=>{fields.forEach(i=>i.value=i.defaultValue);compute()};
+  compute();
+}
+
+// Aggregate counts only. No visitor ID, full URLs, free text or calculation inputs.
+function sectionName() {
+  const path = location.pathname;
+  if (path.includes('/programs/')) return 'programs';
+  if (path.includes('/ai/')) return 'ai';
+  const name = path.split('/').pop().replace(/\.html$/,'');
+  if (['abw','alterini','report'].includes(name)) return 'projects';
+  if (['audit','pilot','learn'].includes(name)) return 'ai';
+  if (['contact','inventory','interim','sales','projects','education','ai','consult','about'].includes(name)) return name;
+  return path==='/' || path==='/index.html' ? 'home' : 'other';
+}
+function countEvent(eventName) {
+  if (!document.querySelector('meta[name="metrics"]') || navigator.doNotTrack==='1' || navigator.globalPrivacyControl) return;
+  let section = sectionName();
+  if (section==='contact' && eventName!=='view') {
+    const source = new URLSearchParams(location.search).get('from');
+    if (['home','inventory','interim','sales','projects','programs','education','ai','consult','about'].includes(source)) section=source;
+  }
+  fetch('/api/metrics',{method:'POST',body:JSON.stringify({section,event:eventName}),
+    headers:{'Content-Type':'application/json'},keepalive:true,credentials:'omit',referrerPolicy:'origin'}).catch(()=>{});
+}
+countEvent('view');
+document.addEventListener('galay:inquiry',()=>countEvent('accepted'));
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a');
+  if(!a) return;
+  if(a.protocol==='tel:') countEvent('phone');
+  else if(a.protocol==='mailto:') countEvent('email');
+  else if(a.pathname.endsWith('/contact.html')) countEvent('contact');
+});
+if (form) form.addEventListener('input',()=>countEvent('started'),{once:true});
+if (skill) skill.addEventListener('change',()=>countEvent('recommend'),{once:true});
