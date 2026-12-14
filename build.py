@@ -3,6 +3,7 @@ from argparse import ArgumentParser
 from html import escape, unescape
 from pathlib import Path
 import json
+import course
 import re
 import shutil
 import subprocess
@@ -134,9 +135,10 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         else:
             text=re.sub(r'(<div class="card-text">.*?</div>)',lambda m:m.group()+actions,text,count=1)
         text=text.replace('<div class="section target-section"',f'<section class="schedule" id="calendar" data-calendar="{slug}"><h2>Открытая группа</h2><a href="../../contact.html" data-topic="Открытая группа">Уточнить даты →</a></section><div class="section target-section"',1)
+        text = course.layout(text,slug)
         jumps = []
         for section,label in [('target','Для кого'),('plan','Программа'),('methods','Методы'),
-                              ('price','Стоимость'),('faq','Вопросы'),('about','Тренер')]:
+                              ('price','Стоимость'),('faq','Вопросы'),('clients','Участники'),('about','Тренер')]:
             match = f'class="section {section}-section"'
             if match in text:
                 text = text.replace(match,match+f' id="course-{section}"',1)
@@ -198,6 +200,10 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
             f'<link rel="canonical" href="{url}">',
             f'<link rel="icon" href="{prefix}assets/mark.png">',
             '<meta name="referrer" content="strict-origin-when-cross-origin">']
+    if program:
+        text=text.replace('<link rel="stylesheet" href="../../assets/program-content.css">','')
+        tags.extend(['<link rel="stylesheet" href="../../assets/program-content.css">',
+                     '<script defer src="../../assets/course.js"></script>'])
     for key,value in {'type':'article' if slug in notes or '/article-' in path else 'website','title':title,
                       'description':desc,'url':url,'image':origin+'/assets/galay-802x638.jpg',
                       'site_name':'GALAY ADVISORY','locale':'ru_BY'}.items():
