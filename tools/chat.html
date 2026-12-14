@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Платон · Проверка ответов</title><link rel="stylesheet" href="/assets/site.css">
+<style>
+main{max-width:840px;padding:5vh 5vw 24px}h1{font-size:clamp(42px,6vw,64px);margin:10px 0}
+small{color:#365569}button,input{font:inherit;font-size:16px;border:1px solid #aacbd8;background:white;padding:12px 15px;color:#006895}
+button{cursor:pointer;font-weight:700}button:hover{background:#eaf7fd}
+form,#options{display:flex;gap:8px;flex-wrap:wrap}form{padding-block:14px;background:white;position:sticky;bottom:0}input{flex:1;min-width:0;color:#181818}
+form button,form button:hover{background:#b83227;border-color:#b83227;color:white}
+p{white-space:pre-line;overflow-wrap:anywhere;background:#eaf7fd;padding:18px;max-width:92%}
+p.me{margin-left:auto;background:#f1f3f4;width:fit-content}a{color:#006895}
+@media(max-width:520px){form button{width:100%}}
+</style></head><body><main>
+<small>GALAY · Локальная проверка без Telegram</small>
+<h1>Платон</h1>
+<div role="log" id="chat"><p>Я Платон, помощник Евгения Галая. Помогу выбрать формат работы и найти условия на сайте. Что сейчас важнее — разобраться в бизнесе, обучить команду или снять рутину с помощью ИИ?</p></div>
+<div id="options"><button>Консалтинг</button><button>Обучение</button><button>GALAY AI</button><button>Календарь</button><button>Оставить заявку</button></div>
+<form><input aria-label="Вопрос" placeholder="Например, сколько стоит NEGO?" maxlength="1200" required autocomplete="off"><button>Спросить</button></form>
+<small>Платон ищет ответы в текущей сборке сайта. Ссылки ведут на адреса будущих страниц. Обновите вкладку для нового диалога.</small>
+</main><script>
+const form=document.querySelector('form'),input=form.querySelector('input');
+let context='',pending=false;
+function add(text,cls){
+ const p=document.createElement('p');p.className=cls;
+ for(const s of text.split(/(https:\/\/igalay\.com\/[^\s]*)/g)){
+   if(!s.startsWith('https://igalay.com/'))p.append(s);
+   else {const a=document.createElement('a');a.textContent=s;a.href=s;a.target='_blank';a.rel='noopener';p.append(a)}
+ }
+ document.querySelector('#chat').append(p);form.scrollIntoView({block:'nearest'});
+}
+form.onsubmit=async e=>{
+ e.preventDefault();const q=input.value.trim();if(!q||pending)return;
+ pending=true;add(q,'me');input.value='';
+ try{
+  const response=await fetch('/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,context})});
+  const data=await response.json();context=data.context;add(data.text,'bot');
+ }catch{add('Локальный сервер недоступен.','bot')}
+ finally{pending=false;input.focus()}
+};
+document.querySelectorAll('#options button').forEach(b=>b.onclick=()=>{input.value=b.textContent;form.requestSubmit()});
+</script></body></html>
