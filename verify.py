@@ -23,6 +23,7 @@ class Page(HTMLParser):
         self.path = path
         self.ids = set()
         self.h1 = 0
+        self.art = 0
         self.meta = {}
         self.title = ''
         self.schema = ''
@@ -31,6 +32,12 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, items):
         attrs = dict(items)
+        if tag == 'img' and 'spot-art' in attrs.get('class', '').split():
+            assert attrs.get('alt') == '' and attrs.get('width') and attrs.get('height'), self.path
+            assert 'assets/art/' in attrs['src'], self.path
+            if self.path.parent.name == 'ai':
+                assert '/sup-' in attrs['src'], self.path
+            self.art += 1
         if tag == 'title' or attrs.get('type') == 'application/ld+json':
             self.current = tag
         if tag == 'meta':
@@ -68,6 +75,7 @@ for file in root.rglob('*.html'):
     source = file.read_text()
     doc.feed(source)
     targets[file] = doc.ids
+    assert doc.art, file
     assert doc.h1 == 1 and doc.title and doc.title not in titles, file
     titles.add(doc.title)
     if file.name == '404.html':

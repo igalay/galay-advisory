@@ -5,6 +5,7 @@ from pathlib import Path
 import json
 import course
 import ai_offers
+import artwork
 import re
 import shutil
 import subprocess
@@ -223,6 +224,7 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
     if slug in notes:
         schema['@graph'].append({'@type':'Article','headline':notes[slug]['title'],
                                   'author':{'@id':organization['@id']},'url':url})
+    text = artwork.decorate(text, path, out, prefix)
     tags = [f'<link rel="stylesheet" href="{prefix}assets/practice.css">',
             f'<link rel="stylesheet" href="{prefix}assets/type.css">',
             f'<link rel="canonical" href="{url}">',
@@ -292,12 +294,12 @@ if args.production:
 (out/'404.html').write_text("""<!doctype html><html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Страница не найдена · GALAY ADVISORY</title><link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/system.css"><main><p>GALAY ADVISORY / 404</p>
+<link rel="stylesheet" href="/assets/system.css"><main><img class="spot-art" src="/assets/art/strategy.webp" width="240" height="160" alt=""><p>GALAY ADVISORY / 404</p>
 <h1>Страница не найдена</h1><p>Проверьте адрес или выберите раздел.</p>
 <a class="button" href="/">На главную</a> <a href="/contact.html">Связаться</a></main></html>""")
 if not args.production:
     error = out / '404.html'
-    error.write_text(error.read_text().replace('href="/assets/', 'href="assets/').replace('href="/"','href="index.html"').replace('href="/contact.html"','href="contact.html"'))
+    error.write_text(error.read_text().replace('src="/assets/', 'src="assets/').replace('href="/assets/', 'href="assets/').replace('href="/"','href="index.html"').replace('href="/contact.html"','href="contact.html"'))
 # Keep directory identities stable on sync-backed volumes. A failed render leaves dist intact.
 if destination.is_symlink():
     raise RuntimeError('dist must be a local directory')
