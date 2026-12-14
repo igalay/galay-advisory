@@ -246,6 +246,8 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         tags.append('<link rel="preload" href="assets/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>')
     tags.append(f'<link rel="stylesheet" href="{prefix}assets/interaction.css">')
     tags.append(f'<link rel="stylesheet" href="{prefix}assets/offers.css">')
+    if 'spot-art' in text:
+        tags.append(f'<link rel="stylesheet" href="{prefix}assets/art.css">')
     text = text.replace('</head>','\n'.join(tags)+'</head>')
     # Reserve mobile navigation and media geometry before deferred scripts run.
     text = text.replace('<meta charset="utf-8">','<meta charset="utf-8"><script>document.documentElement.classList.add("js")</script>',1)

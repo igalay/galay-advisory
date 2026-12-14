@@ -1,0 +1,29 @@
+/* Transparent editorial illustrations share a 3:2 canvas. */
+#main .spot-art {
+  display:block;
+  width:100%;
+  height:auto;
+  object-fit:contain;
+  pointer-events:none;
+}
+#directions .spot-art {
+  max-height:clamp(148px,15vw,210px);
+  margin-bottom:22px;
+}
+#main .illustrated {
+  display:grid;
+  grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+  align-items:center;
+  gap:4%;
+  max-width:none;
+}
+#main .illustrated .spot-art {max-height:360px}
+#main .illustrated .consult-intro {grid-template-columns:1fr;gap:18px}
+#main .consult-opening.illustrated h1 {font-size:clamp(38px,4.45vw,64px)}
+@media(max-width:800px) {
+  #main .illustrated {grid-template-columns:1fr;gap:20px}
+  #main .illustrated .spot-art {max-height:clamp(138px,37vw,208px)}
+  #main .consult-opening.illustrated h1 {font-size:clamp(32px,8.6vw,54px)}
+  #directions .spot-art {max-height:140px;margin-bottom:15px}
+}
+#main .service-head.illustrated h1 {margin-bottom:32px}
