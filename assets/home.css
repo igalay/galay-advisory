@@ -36,7 +36,7 @@
   #main .advice .button{padding:14px 16px;font-size:15px}
 }
 @media(prefers-reduced-motion:no-preference){
-  .goal-list button,.goal-list button:after,.advice li a:after,.advice .button span,.cover .button,.paths a span,.cases a strong{transition:transform .22s ease,color .2s ease,background-color .2s ease}
+  .goal-list button,.goal-list button:after,.advice li a:after,.advice .button span,.cover .button,.paths a span,.cases a strong{transition:transform .22s ease}
   .advice li a:hover:after,.advice .button:hover span,.paths a:hover span,.cases a:hover strong{transform:translateX(5px)}
   .cover .button:hover{transform:translateY(-2px)}
   .interactive .advice:not([hidden]){animation:advice-in .28s ease-out}
