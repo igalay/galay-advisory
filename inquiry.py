@@ -1,13 +1,13 @@
 """WSGI application for POST /api/inquiry, behind a TLS reverse proxy."""
 from collections import deque
-from email.message import EmailMessage
+import telegram_api
+import hmac
+import platon
 import json
 import counters
 import hashlib
 import os
 import re
-import smtplib
-import ssl
 import threading
 import time
 
@@ -29,16 +29,8 @@ def allow(ip):
 
 
 def deliver(data):
-    message = EmailMessage()
-    message['From'] = os.environ['SMTP_FROM']
-    message['To'] = 'evgeniy@igalay.com'
-    message['Reply-To'] = data['email']
-    message['Subject'] = 'igalay.com — ' + data['topic']
-    message.set_content('{name} <{email}>\n\n{task}'.format(**data))
-    with smtplib.SMTP_SSL(os.environ['SMTP_HOST'], 465, timeout=8,
-                          context=ssl.create_default_context()) as smtp:
-        smtp.login(os.environ['SMTP_USER'], os.environ['SMTP_PASSWORD'])
-        smtp.send_message(message)
+    body = 'Заявка с igalay.com\n\n{topic}\n\n{name}\n{email}\n\n{task}'.format(**data)
+    telegram_api.send(os.environ['GALAY_OWNER_ID'], body)
 
 
 def application(env, start_response):
@@ -47,11 +39,17 @@ def application(env, start_response):
         return [json.dumps({'accepted': status.startswith('2')}).encode()]
 
     path = env.get('PATH_INFO')
-    if path not in ('/api/inquiry','/api/metrics'):
+    webhook = path == '/api/platon'
+    if not webhook and path not in ('/api/inquiry','/api/metrics'):
         return reply('404 Not Found')
     if env.get('REQUEST_METHOD') != 'POST':
         return reply('405 Method Not Allowed')
-    if env.get('HTTP_ORIGIN') != 'https://igalay.com':
+    if webhook:
+        secret=os.getenv('GALAY_WEBHOOK_SECRET','')
+        supplied=env.get('HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN','')
+        if len(secret)<32 or not hmac.compare_digest(secret.encode(),supplied.encode()):
+            return reply('403 Forbidden')
+    elif env.get('HTTP_ORIGIN') != 'https://igalay.com':
         return reply('403 Forbidden')
     if env.get('CONTENT_TYPE','').split(';')[0] != 'application/json':
         return reply('415 Unsupported Media Type')
@@ -60,6 +58,12 @@ def application(env, start_response):
         if not 0 < length <= 16384:
             return reply('413 Payload Too Large')
         payload = json.loads(env['wsgi.input'].read(length))
+        if webhook:
+            try:
+                platon.receive(payload)
+            except (OSError, KeyError, ValueError):
+                return reply('503 Service Unavailable')
+            return reply('200 OK')
         if path == '/api/metrics':
             code = counters.record(payload)
             return reply({200:'200 OK',400:'400 Bad Request',503:'503 Service Unavailable'}[code])
@@ -84,6 +88,6 @@ def application(env, start_response):
         return reply('429 Too Many Requests')
     try:
         deliver(data)
-    except (KeyError, OSError, ValueError, smtplib.SMTPException):
+    except (KeyError, OSError, ValueError):
         return reply('503 Service Unavailable')
     return reply('200 OK')
