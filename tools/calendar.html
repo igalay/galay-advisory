@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Календарь · GALAY EDUCATION</title>
+<link rel="stylesheet" href="../assets/site.css"><link rel="stylesheet" href="../assets/system.css"><link rel="stylesheet" href="../assets/type.css">
+<style>
+body{background:white;--ocean:#006895}
+main{padding:5vw;max-width:1240px}
+form,.actions,.entry-row{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
+form{background:#eaf7fd;padding:clamp(16px,3vw,36px);margin:30px 0}
+label{flex:1 1 190px;min-width:0;font-weight:650;font-size:15px}
+label:first-child{flex-basis:100%}
+input,select,button{border:1px solid #92b2c2;background:white;padding:12px;font-size:16px;color:inherit;min-height:48px}
+input,select{width:100%;display:block;margin-top:6px;min-width:0}
+button{font-weight:700;cursor:pointer;color:#006895}
+button:hover{border-color:#006895}
+button.primary{background:#b83227;color:white;border-color:#b83227}
+.entry-row{padding:18px 0;border-top:1px solid #c5dce5;align-items:center}
+.entry-row span{flex:1 1 370px;overflow-wrap:anywhere}
+.actions{margin-top:22px}
+#status{color:#006895;font-weight:650}
+[hidden]{display:none}
+</style></head>
+<body data-editor><main id="main">
+<p class="eyebrow">GALAY EDUCATION · Локальный редактор</p>
+<h1>Календарь тренингов</h1>
+<p>Добавьте группу и сохраните расписание. На главной появятся три ближайшие даты, в разделе обучения — все предстоящие группы.</p>
+<form id="edit">
+<label>Программа<select name="program"></select></label>
+<label hidden>Название тренинга<input name="name" maxlength="70"></label>
+<label>Начало<input name="start" type="date" required></label>
+<label>Окончание, если несколько дней<input name="end" type="date"></label>
+<label>Город или формат<input name="place" required placeholder="Минск или онлайн" maxlength="60"></label>
+<label>Время и часовой пояс<input name="time" maxlength="40" placeholder="10:00–16:00 МСК"></label>
+<label>Статус<select name="status"><option value="open">Набор открыт</option><option value="wait">Лист ожидания</option><option value="draft">Черновик</option></select></label>
+<button class="primary" id="add">Добавить группу</button><button type="reset" hidden id="cancel">Отмена</button>
+</form>
+<div id="rows"></div>
+<div class="actions"><button class="primary" id="save">Сохранить в папку сайта</button><button id="download">Скачать dates.js</button><button id="copy">Скопировать для GitHub</button></div>
+<p role="status" id="status"></p>
+<p>В Chrome выберите папку проекта «galay-review». В других браузерах скачайте файл и замените им assets/dates.js. Для обновления <a href="https://github.com/igalay/galay-advisory/edit/review/igalay-site/assets/dates.js" target="_blank" rel="noopener">ветки проверки на GitHub</a> вставьте скопированный текст и сохраните изменения. Редактор сам ничего не публикует.</p>
+<p>Прошедшие даты и черновики скрыты от посетителей. Файл в GitHub публичный, указывайте только сведения для афиши.</p>
+<h2>Как на главной</h2>
+<p id="empty">Пока нет ближайших дат. Блок на главной скрыт.</p>
+<div id="preview" inert class="schedule" data-calendar="home"></div>
+</main>
+<script src="../assets/dates.js"></script><script src="../assets/calendar.js"></script>
+<script>
+const $=id=>document.getElementById(id),form=$('edit'),f=form.elements;
+const {programs,valid,order,label,render,dayKey}=GalayCalendar;
+const entries=window.GALAY_DATES;
+if(!Array.isArray(entries)||!entries.every(valid)){
+  $('status').textContent='Проверьте файл assets/dates.js. Сохранение недоступно.';
+  throw Error('Invalid schedule');
+}
+let saved=JSON.stringify(entries),editing=null;
+const output=()=> 'window.GALAY_DATES = '+JSON.stringify(entries,null,2)+';\n';
+const tell=text=>$('status').textContent=text;
+for(const [key,[name,description]] of Object.entries(programs))f.program.add(new Option(name+' · '+description,key));
+f.program.add(new Option('Другой тренинг','custom'));
+function fields(){
+  f.namedItem('name').required=f.program.value==='custom';
+  f.namedItem('name').parentElement.hidden=!f.namedItem('name').required;
+  f.end.min=f.start.value;
+}
+form.onchange=fields;
+form.onreset=()=>{editing=null;$('add').textContent='Добавить группу';$('cancel').hidden=true;setTimeout(fields)};
+function draw(){
+  $('rows').replaceChildren();
+  for(const item of [...entries].sort(order)){
+    const row=document.createElement('div'),text=document.createElement('span');
+    row.className='entry-row';
+    text.textContent=[label(item),programs[item.program]?.[0]||item.name,item.place,item.time,
+      item.status==='draft'?'Черновик':item.start<dayKey()?'Прошёл':item.status==='wait'?'Лист ожидания':'Набор открыт'].filter(Boolean).join(' · ');
+    row.append(text);
+    for(const [caption,action] of [['Изменить',()=>{
+      form.reset();editing=item;
+      for(const key of ['program','name','start','end','place','time','status'])f.namedItem(key).value=item[key]||(key==='status'?'open':'');
+      fields();$('add').textContent='Применить';$('cancel').hidden=false;f.program.focus();
+    }],['Удалить',()=>{
+      if(!confirm('Удалить группу? '+text.textContent))return;
+      if(editing===item)form.reset();
+      entries.splice(entries.indexOf(item),1);draw();
+    }]]){
+      const button=document.createElement('button');button.textContent=caption;button.onclick=action;row.append(button);
+    }
+    $('rows').append(row);
+  }
+  render($('preview'),entries);
+  $('empty').hidden=!$('preview').hidden;
+  tell(JSON.stringify(entries)===saved?'':'Изменения не сохранены.');
+}
+form.onsubmit=e=>{
+  e.preventDefault();
+  const item=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));
+  if(item.program!=='custom')delete item.name;
+  if(!valid(item))return tell('Проверьте даты, название и место.');
+  if(entries.some(x=>x!==editing&&['start','place','program','name','time'].every(k=>(x[k]||'')===(item[k]||''))))return tell('Эта группа уже есть в календаре.');
+  if(editing)entries[entries.indexOf(editing)]=item;else entries.push(item);
+  form.reset();draw();
+};
+$('save').hidden=!window.showDirectoryPicker;
+$('save').onclick=async()=>{
+  const data=output(),snapshot=JSON.stringify(entries);
+  try{
+    const dir=await showDirectoryPicker({mode:'readwrite'});
+    async function file(folder){return (await folder.getDirectoryHandle('assets')).getFileHandle('dates.js')}
+    const source=await file(dir);
+    const existing=(await (await source.getFile()).text()).trim().match(/^window\.GALAY_DATES\s*=\s*(\[[\s\S]*\]);?$/);
+    if(!existing||JSON.stringify(JSON.parse(existing[1]))!==saved)return tell('Расписание в папке отличается. Откройте редактор из этой папки заново.');
+    async function write(handle){const stream=await handle.createWritable();await stream.write(data);await stream.close()}
+    await write(source);saved=snapshot;
+    try{
+      const dist=await dir.getDirectoryHandle('dist');
+      const page=await (await (await dist.getFileHandle('index.html')).getFile()).text();
+      if(page.includes('noindex'))await write(await file(dist));
+    }catch(err){if(err.name!=='NotFoundError')return tell('Исходник сохранён. Обновите сборку для предпросмотра.')}
+    tell(snapshot===JSON.stringify(entries)?'Сохранено локально. Обновите страницу сайта.':'Есть новые несохранённые изменения.');
+  }catch(err){if(err.name!=='AbortError')tell('Выберите папку проекта или скачайте dates.js.')}
+};
+$('download').onclick=()=>{
+  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([output()],{type:'text/javascript'}));
+  link.download='dates.js';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  tell('Замените файл assets/dates.js скачанным файлом.');
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(output());tell('Скопировано. Вставьте в assets/dates.js в ветке проверки.')}catch{tell('Буфер обмена недоступен. Скачайте файл.')}};
+window.onbeforeunload=e=>{if(saved!==JSON.stringify(entries)){e.preventDefault();e.returnValue=''}};
+draw();
+</script></body></html>
