@@ -16,7 +16,7 @@ p.me{margin-left:auto;background:#f1f3f4;width:fit-content}a{color:#006895}
 <div role="log" id="chat"><p>Я Платон, помощник Евгения Галая. Помогу выбрать формат работы и найти условия на сайте. Что сейчас важнее — разобраться в бизнесе, обучить команду или снять рутину с помощью ИИ?</p></div>
 <div id="options"><button>Консалтинг</button><button>Обучение</button><button>GALAY AI</button><button>Календарь</button><button>Оставить заявку</button></div>
 <form><input aria-label="Вопрос" placeholder="Например, сколько стоит NEGO?" maxlength="1200" required autocomplete="off"><button>Спросить</button></form>
-<small>Платон ищет ответы в текущей сборке сайта. Ссылки ведут на адреса будущих страниц. Обновите вкладку для нового диалога.</small>
+<small>Платон ищет ответы в текущей сборке сайта. Ссылки открывают локальную версию сайта. Обновите вкладку для нового диалога.</small>
 </main><script>
 const form=document.querySelector('form'),input=form.querySelector('input');
 let context='',draft=null,pending=false;
@@ -34,7 +34,7 @@ function add(text,cls){
  const p=document.createElement('p');p.className=cls;
  for(const s of text.split(/(https:\/\/igalay\.com\/[^\s]*)/g)){
    if(!s.startsWith('https://igalay.com/'))p.append(s);
-   else {const a=document.createElement('a');a.textContent=s;a.href=s;a.target='_blank';a.rel='noopener';p.append(a)}
+   else {const a=document.createElement('a');a.textContent=s.includes('contact.html')?'Открыть форму заявки →':s.includes('#calendar')?'Посмотреть календарь →':'Подробнее на сайте →';a.href='/site/'+s.slice('https://igalay.com/'.length);a.target='_blank';a.rel='noopener';p.append(a)}
  }
  document.querySelector('#chat').append(p);form.scrollIntoView({block:'nearest'});
 }

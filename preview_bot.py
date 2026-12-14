@@ -1,6 +1,8 @@
 """Loopback preview of the adviser. No Telegram requests or chat logs."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import mimetypes
+from urllib.parse import urlsplit,unquote
 import platon
 
 HOST='127.0.0.1'
@@ -24,8 +26,17 @@ class Preview(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=='/':
             return self.serve((platon.ROOT.parent/'tools/chat.html').read_bytes(),'text/html;charset=utf-8')
-        if self.path in ('/assets/site.css','/assets/manrope-cyrillic.woff2','/assets/manrope-latin.woff2'):
-            return self.serve((platon.ROOT/self.path[1:]).read_bytes(),'text/css' if self.path.endswith('css') else 'font/woff2')
+        path=unquote(urlsplit(self.path).path)
+        if path.startswith('/site/'):
+            path=path[5:]
+        elif path not in ('/assets/site.css','/assets/manrope-cyrillic.woff2','/assets/manrope-latin.woff2'):
+            return self.send_error(404)
+        if path.endswith('/'):path+='index.html'
+        file=(platon.ROOT/path.lstrip('/')).resolve()
+        if file.is_relative_to(platon.ROOT) and file.is_file() and file.suffix in {
+                '.html','.css','.js','.png','.jpg','.webp','.svg','.woff2','.pdf','.ico'}:
+            mime=mimetypes.guess_type(str(file))[0] or 'application/octet-stream'
+            return self.serve(file.read_bytes(),mime)
         self.send_error(404)
 
     def do_POST(self):
@@ -48,5 +59,5 @@ class Preview(BaseHTTPRequestHandler):
 
 
 if __name__=='__main__':
-    print(ORIGIN,flush=True)
+    print('E5' if platon.model() else 'Keyword search',ORIGIN,flush=True)
     ThreadingHTTPServer((HOST,PORT),Preview).serve_forever()

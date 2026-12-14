@@ -11,14 +11,15 @@ import time
 from zoneinfo import ZoneInfo
 
 import telegram_api
+import semantic
 
 ROOT = Path(__file__).resolve().parent / 'dist'
 SITE = 'https://igalay.com/'
 COURSES = {
-    'nego': ('NEGO', r'переговор|\bнего\b|nego'),
+    'nego': ('NEGO', r'переговор|^него$|nego|договариваться с покупател'),
     'executive4k': ('EXECUTIVE4K', 'делегир|executive|экзек'),
     'menedzher4k': ('МЕНЕДЖЕР4К', 'менеджер.?4|управлени. команд|руководител'),
-    'feedback': ('FEEDBACK', 'обратн.{1,4}связ|фидбек|фидбэк|feedback'),
+    'feedback': ('FEEDBACK', 'обратн.{1,4}связ|фидбек|фидбэк|feedback|подчиненн.{0,20}ошибк|сотрудник.{0,20}ошибк'),
     'prodazhi-eto-sex': ('ПРОДАЖИ — ЭТО SEX', 'продаж.{1,8}(это|sex)|тренинг.{0,12}продаж'),
     'iskrennij-servis': ('ИСКРЕННИЙ СЕРВИС', 'сервис|претензи|жалоб'),
     'creativenost': ('CREATIVEНОСТЬ', 'иде[ияй]|креатив|creative')
@@ -103,6 +104,48 @@ def questions():
     return result
 
 
+@lru_cache(maxsize=1)
+def model():
+    if os.environ.get('GALAY_E5_DIR'):
+        return semantic.build(ROOT,library(),questions(),clean)
+    return None
+
+
+def match(text,previous):
+    if len(text.split())<4 or not model():return None
+    ranked=model().rank(text)
+    for key,score in ranked:
+        if key.startswith('faq:') and not (tokens(key[4:]) & tokens(text)):continue
+        if key in semantic.EXAMPLES or key.startswith('faq:'):break
+    else:return None
+    if score<ranked[0][1]-0.015:return None
+    if key.startswith('faq:'):
+        if score<0.86 or key!=ranked[0][0] or score-ranked[1][1]<0.008:return None
+        choices=questions()[key[4:]]
+        path=previous if previous in choices else next(iter(choices))
+        if path.startswith('programs/') and previous not in choices:return None
+        return choices[path],path
+    if key not in semantic.EXAMPLES or score<0.83:return None
+    if key.startswith('programs/'):
+        return GUIDES[key.split('/')[1]],key
+    if key in ADVICE:return ADVICE[key],key
+    paragraphs=[body for _,body,faq in library()[key][0] if not faq and 48<len(body)<650]
+    if paragraphs:return paragraphs[0],key
+    return None
+
+
+ADVICE={
+    'report.html':'Начните с одного отчёта. Какие файлы приходится объединять, какие показатели сверяете вручную и кто принимает результат? В проекте GALAY AI такую работу разобрали на примере дистрибуционной компании.',
+    'consult.html':'Разберём один недавний сбой. Какой результат ждали, кто за него отвечал и в какой момент работа остановилась? По этому примеру можно отличить проблему процесса от нехватки навыков.',
+    'inventory.html':'Скидка выгодна, если экономия покрывает хранение и стоимость денег до продажи партии. На сколько дней хватит новой поставки? На странице есть расчёт для сравнения вариантов.',
+    'sales.html':'Предлагаю взять пять последних предложений и проверить, где назначен следующий разговор с клиентом. На каком этапе чаще пропадает связь — до обсуждения цены или после?',
+    'ai.html':'Выберите одну повторяющуюся задачу, где легко проверить результат. Что приходится делать вручную чаще всего — сводить отчёты, разбирать итоги встреч или искать ответы в документах?',
+    'ai/article-meeting.html':'После встречи разделите решения, идеи и поручения. Для каждого поручения попросите ИИ указать исполнителя, срок и исходную реплику. Если срок не прозвучал, его нужно уточнить. Есть запись встречи или только заметки?',
+    'ai/article-courses.html':'Выберите одну задачу, которую команда повторяет каждую неделю. Попросите сотрудников выполнить её на своих данных и сравните результат с привычным способом. На каком шаге они возвращаются к ручной работе?',
+    'interim.html':'Временный руководитель может принять ответственность за конкретный результат на переходный период. Что нужно успеть до выхода постоянного директора?',
+}
+
+
 def answer(text, previous=''):
     q=' '.join(text.lower().replace('ё','е').split())
     has=lambda pattern: re.search(pattern,q) is not None
@@ -136,6 +179,18 @@ def answer(text, previous=''):
         if not slug and previous.startswith('programs/') and q!='календарь':
             slug=previous.split('/')[1]
         return calendar(slug),('programs/'+slug+'/index.html' if slug else 'education.html')
+    if has('эксел|excel|таблиц|выгрузк') and has('вручную|свод|свожу|собир|отчет') and not pricing:
+        return ADVICE['report.html']+'\n'+SITE+'report.html','report.html'
+    if has('подписк|лицензи') and has('оплач|покуп|платн|оплат') and not slug:
+        return answer('Обязательно ли покупать все подписки?',previous)
+    if has('рассроч|частями|оплат.{0,12}поэтап'):
+        return 'Условия оплаты частями нужно согласовать с Евгением. Укажите программу и удобный график через «Оставить заявку».',previous
+    if has('срыв.{0,22}срок|срок.{0,15}срыв') and not has('поставщик'):
+        return ADVICE['consult.html']+'\n'+SITE+'consult.html','consult.html'
+    if has('созвон|протокол совещан') and has('задач|поруч|итог|договорен'):
+        return ADVICE['ai/article-meeting.html']+'\n'+SITE+'ai/article-meeting.html','ai/article-meeting.html'
+    if has('предложен|\\bкп\\b') and has('молчат|не отвеч|пропада|тишин|нет ответа'):
+        return ADVICE['sales.html']+'\n'+SITE+'sales.html','sales.html'
     path=''
     intro=''
     if previous in ('ai.html','ai/business.html','ai/personal.html') and has('для себя|лично|для команды|для отдела|для компании'):
@@ -149,7 +204,7 @@ def answer(text, previous=''):
         if has('баз.{1,3}знани'):path='ai/article-knowledge.html'
         if has('chatgpt|claude|gemini|deepseek'):path='ai/article-which-ai.html'
         if path=='ai.html':intro='Можно начать с личного помощника, практикума для команды или разбора операции для автоматизации. Что чаще отнимает время — отчёты, встречи или работа с документами?'
-    elif has('сравнить.{0,15}кп|коммерческ.{1,6}предложен'):path='ai/article-suppliers.html'
+    elif has('сравнить.{0,15}кп|сопоставить.{0,20}предложен'):path='ai/article-suppliers.html'
     elif has('временн.{1,6}руков|интерим|interim'):path='interim.html'
     elif slug:
         path='programs/'+slug+'/index.html'
@@ -173,7 +228,7 @@ def answer(text, previous=''):
         intro='В проектах можно посмотреть, как руководитель совмещает управление отделом с личными продажами и как команда выбирает, что покупатель увидит на упаковке. Какой случай вам ближе?'
     elif has('галай|евгени|о компании'):path='about.html'
     elif has('политик|персональн.{1,6}данн'):path='privacy.html'
-    elif previous and (pricing or has('а |для кого|сколько|формат|длится|подробнее|срок|что входит')):path=previous
+    elif previous and (pricing or has('^а |для кого|сколько|формат|длится|подробнее|срок|что входит')):path=previous
     pages=library()
     def link(key):return SITE+key.removesuffix('index.html')
     if not path and previous and has('сертифик|длит|оплат|получу|дней|пакет|gold|basic'):
@@ -188,6 +243,11 @@ def answer(text, previous=''):
         return 'Для команды можно заказать отдельный тренинг. Укажите число участников, город и ситуацию, которую хотите отработать. Евгений уточнит формат и условия.\n'+link(path),path
     if slug and not ai and path.startswith('programs/') and not has('сертифик|длит|входит|сколько|дней|онлайн|формат|пройдет|оплат|после|получу'):
         return GUIDES[slug]+'\n'+link(path),path
+    if not path or path=='ai.html':
+        result=match(text,previous)
+        if result:
+            body,key=result
+            return body+'\n'+link(key),key
     words=tokens(q)
     candidates=[]
     for key,(parts,_) in pages.items():
