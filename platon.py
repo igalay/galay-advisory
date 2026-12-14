@@ -158,6 +158,7 @@ def answer(text, previous=''):
     if has('оставить заявку|записаться|связаться|телефон|контакты|поговорить с евген'):
         return 'Опишите задачу и оставьте контакт в форме. Евгений получит заявку в Telegram.\n'+SITE+'contact.html\nМожно позвонить по номеру +375 29 692 0617.',previous
     slug=next((s for s,(_,pattern) in COURSES.items() if has(pattern)),'')
+    if has('менеджмент|учиться управлять|управлени[еяю] людьми'):slug='menedzher4k'
     ai=has(r'\b(ai|ии)\b|нейросет|искусственн|автоматиз|chatgpt|claude')
     pricing=has(r'стоим|сколько (?:это |будет )?стои[тл]|\bцен[ауые]|прайс|тариф|\bпочем\b')
     if previous=='ai.html' and not slug:

@@ -15,6 +15,7 @@ for slug,(name,_) in platon.COURSES.items():
     path='programs/'+slug+'/index.html'
     assert lib[path][1] and 'BYN' in platon.answer('А сколько стоит?',path)[0]
 for q,expected in [
+    ('хочу обучиться менеджменту','МЕНЕДЖЕР4К'),
     ('Что есть для переговоров?', 'programs/nego/'),('Тренинг по продажам','prodazhi-eto-sex'),
     ('Клиенты уходят с этапа сделки','sales.html'),('Крупная закупка','inventory.html'),
     ('Где посмотреть проекты?','projects.html'),('Временный руководитель','interim.html'),
