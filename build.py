@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import subprocess
+import tempfile
 
 parser = ArgumentParser()
 parser.add_argument('--production', action='store_true', help='Allow indexing at igalay.com')
@@ -16,18 +17,18 @@ parser.add_argument('--pdf', action='store_true', help='Bundle the linked public
 parser.add_argument('--optimize',action='store_true', help='Optimize image copies with node and sharp')
 args = parser.parse_args()
 root = Path(__file__).resolve().parent
-out = root / 'dist'
+destination = root / 'dist'
+stage = tempfile.TemporaryDirectory(prefix='galay-build-')
+out = Path(stage.name)
 origin = 'https://igalay.com'
 # Keep the existing AI site as the search destination for its mirrored pages.
 ai_origin = 'https://ai.igalay.com'
 pages = list(root.glob('*.html'))
 for directory in ('programs','ai'):
     pages.extend((root / directory).rglob('*.html'))
-if out.exists():
-    shutil.rmtree(out)
 shutil.copytree(root/'assets', out/'assets')
 if args.optimize:
-    subprocess.run(['node',str(root/'optimize.cjs')],check=True)
+    subprocess.run(['node',str(root/'optimize.cjs'),str(out)],check=True)
 notes = json.loads((root/'notes.json').read_text(encoding='utf8'))
 urls = []
 organization = {'@type':'Organization','@id':origin+'/#company','name':'GALAY ADVISORY',
@@ -218,4 +219,28 @@ if args.production:
 if not args.production:
     error = out / '404.html'
     error.write_text(error.read_text().replace('href="/assets/', 'href="assets/').replace('href="/"','href="index.html"').replace('href="/contact.html"','href="contact.html"'))
+# Keep directory identities stable on sync-backed volumes. A failed render leaves dist intact.
+if destination.is_symlink():
+    raise RuntimeError('dist must be a local directory')
+destination.mkdir(exist_ok=True)
+previous = {p for p in destination.rglob('*') if p.is_file()}
+for source in sorted(out.rglob('*')):
+    if not source.is_file():
+        continue
+    target = destination / source.relative_to(out)
+    if destination not in target.resolve().parents or target.is_symlink():
+        raise RuntimeError(target)
+    target.parent.mkdir(parents=True,exist_ok=True)
+    previous.discard(target)
+    if target.is_file() and target.read_bytes()==source.read_bytes():
+        continue
+    with tempfile.NamedTemporaryFile(dir=target.parent,delete=False) as handle:
+        handle.write(source.read_bytes())
+        temp = Path(handle.name)
+    temp.chmod(0o644)
+    temp.replace(target)
+for stale in previous:
+    if stale.suffix.lower() in {'.html','.css','.js','.xml','.pdf','.webp','.png','.jpg','.woff2','.svg'} or stale.name=='robots.txt':
+        stale.unlink()
+stage.cleanup()
 print(f'{len(pages)+len(notes)} pages + 404, {len(urls)} primary URLs, production={args.production}, smtp={args.smtp}')
