@@ -78,13 +78,31 @@ for file in root.rglob('*.html'):
     assert doc.canonical and doc.canonical not in canonical, file
     canonical.add(doc.canonical)
     assert doc.meta['og:url'] == doc.canonical
-    assert json.loads(doc.schema)['@graph']
+    graph = json.loads(doc.schema)['@graph']
+    assert graph
+    if file.parent.parent.name == 'programs':
+        assert 'в Telegram вы получите' not in source
+        assert 'course-price' in doc.ids and 'course-faq' in doc.ids
+        assert any(g['@type']=='Course' for g in graph)
+    if not live:
+        assert 'name="metrics"' not in source
+    if file.parent.parent != root or file.parent.name != 'ai':
+        if file!=root/'index.html':
+            assert any(g['@type']=='BreadcrumbList' for g in graph)
+    assert 'assets/practice.css' in source
     assert ('noindex' in doc.meta['robots']) != live
     assert 'тестовой форме' not in source and 'Тестовая форма' not in source
-assert len(targets) == 45
+assert len(targets) == 48
 for src,dest,fragment in refs:
     assert dest.is_file() and root in dest.parents, (src,dest)
     assert not fragment or fragment in targets[dest], (src,dest,fragment)
+reachable = {root/'index.html'}
+while True:
+    more = {dest for src,dest,_ in refs if src in reachable and dest in targets} - reachable
+    if not more:
+        break
+    reachable.update(more)
+assert set(targets)-reachable == {root/'404.html'}, set(targets)-reachable
 if live:
     urls = {e.text for e in ET.parse(root/'sitemap.xml').findall('.//{*}loc')}
     assert urls == {u for u in canonical if u.startswith('https://igalay.com/')}
