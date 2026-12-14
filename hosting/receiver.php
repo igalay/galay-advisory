@@ -80,7 +80,9 @@ function consult(string $value,string &$page): string {
         return schedule($page);
     }
     $path='';
-    if($ai || (str_starts_with($page,'ai') && $has('для себя|для команды|для компании'))){
+    if($has('альтерини|alterini|этикетк'))$path='alterini.html';
+    elseif($has('отчет') && ($has('кейс|проект|управленческ') || $page==='projects.html'))$path='report.html';
+    elseif($ai || (str_starts_with($page,'ai') && $has('для себя|для команды|для компании'))){
         $path=match(true){
             $has('аудит')=>'audit.html',$has('пилот')=>'pilot.html',
             $has('команд|компани|сотрудник|отдел|бизнес')=>'ai/business.html',

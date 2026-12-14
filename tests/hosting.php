@@ -11,6 +11,10 @@ foreach($kb['faq'] as $question=>$matches){
 }
 check($n===71);
 $page='';
+check(str_contains(consult('Проекты',$page),'Alterini') && $page==='projects.html');
+check(str_contains(consult('Расскажи про Alterini',$page),'50 мм') && $page==='alterini.html');
+check(str_contains(consult('Кейс про отчёт',$page),'сводк') && $page==='report.html');
+$page='';
 echo consult('хочу обучиться менеджменту',$page)."\n";
 check($page==='programs/menedzher4k/index.html');
 check(str_contains(consult('Сколько стоит?',$page),'690 BYN'));
