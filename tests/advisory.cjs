@@ -37,6 +37,17 @@ const fs = require('node:fs');
   await p.click('#manager summary');
   await p.click('#manager .button');
   assert.equal(await p.inputValue('[name=topic]'),new URL(p.url()).searchParams.get('topic'));
+  for(const width of [320,375,390,430,768,781,960,970,1024,1121,1241,1440]){
+   await p.setViewportSize({width,height:900});
+   await p.goto(base+'?w='+width);
+   await p.evaluate(()=>document.fonts.ready);
+   assert.equal(await p.locator('.nav-logo,.division-logo').evaluateAll(imgs=>imgs.filter(i=>i.naturalWidth&&i.clientHeight).length),6);
+   if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))errors.push([width,'overflow']);
+   if(!await p.locator('.shortcuts').isVisible())await p.click('.menu-toggle');
+   await p.getByRole('link',{name:'О Евгении',exact:true}).click();
+   assert.equal(p.url(),base+'about.html#founder');
+   assert(await p.locator('#founder').isVisible());
+  }
   console.log(errors);assert.deepEqual(errors,[]);
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
