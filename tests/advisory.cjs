@@ -60,6 +60,7 @@ const fs = require('node:fs');
      const link=links.nth(i);
      const target=await link.evaluate(a=>a.href);
      assert(target.includes('/programs/'));
+     if(target.includes('/prodazhi-eto-sex/')) assert.match(await link.innerText(),/онлайн и офлайн/i);
      assert(await link.locator('.training-open').isVisible());
      await link.locator('strong').click();
      assert.equal(p.url(),target);

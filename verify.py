@@ -124,7 +124,8 @@ for file in guides:
 for src,dest,fragment in refs:
     assert dest.is_file() and root in dest.parents, (src,dest)
     assert not fragment or fragment in targets[dest], (src,dest,fragment)
-reachable = {root/'index.html'}
+# The legacy /ai/ mirror has a separate entry point now that the main site links to Lab.
+reachable = {root/'index.html',root/'ai/index.html',root/'ai/privacy.html',root/'ai/blog.html'}
 while True:
     more = {dest for src,dest,_ in refs if src in reachable and dest in targets} - reachable
     if not more:

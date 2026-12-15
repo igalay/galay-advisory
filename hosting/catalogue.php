@@ -27,12 +27,36 @@ function choices(array &$state,string $text,array $options): array {
     $keys[]=['Меню','Оставить заявку'];
     return [$text,$keys];
 }
+function costFor(string $id,?int $size=null): string {
+    $s=knowledge()['services'][$id];
+    if($s['group']==='training'){
+        if($size>12)return 'Для группы больше 12 человек стоимость рассчитывается отдельно.';
+        if($size>6 && $id==='team')return 'Старт рассчитан на группу до 6 человек. Для вашей группы доступен практикум — '.costFor('practicum',$size);
+        return $s['price'].' за группу до '.($id==='team'?6:12).' человек';
+    }
+    if(isset($s['price']) && $s['price']!=='По запросу')return $s['price'];
+    return match($s['group']){
+        'education'=>'Стоимость корпоративного обучения рассчитываем для всей группы. Учитываем формат, число участников и место проведения.',
+        'ai'=>'Для расчёта проекта нужны описание процесса, источники данных и системы, с которыми будет работать ИИ.',
+        default=>match($id){
+            'strategy'=>'Стоимость сессии зависит от подготовки, продолжительности и числа участников.',
+            'interim'=>'Стоимость зависит от срока проекта и объёма полномочий руководителя.',
+            default=>'Стоимость рассчитываем индивидуально с учётом объёма анализа и участия во внедрении.'
+        }
+    };
+}
+function priceMenu(array &$state,array $groups): array {
+    $lines=[];
+    foreach(['consultation','basic','lux','first','team','practicum'] as $id)
+        $lines[]=serviceName($id).' — '.costFor($id);
+    return choices($state,"GALAY AI\n".implode("\n",$lines)."\n\nКорпоративные тренинги, консалтинг и внедрение ИИ рассчитываем индивидуально. Какое направление вас интересует?", $groups);
+}
 function groupList(array &$state,string $group,string $intro): array {
     $opts=[];$lines=[];
     foreach(knowledge()['services'] as $id=>$s){
         if(!in_array($s['group'],explode(' ',$group),true))continue;
         $opts[$s['title']]=$id;
-        $lines[]=serviceName($id).(isset($s['price'])?' — '.$s['price']:'');
+        $lines[]=serviceName($id).(isset($s['price'])?' — '.($s['price']==='По запросу'?'по запросу':costFor($id)):'');
     }
     return choices($state,$intro."\n\n".implode("\n",$lines)."\n\nВыберите услугу кнопкой ниже или опишите задачу.",$opts);
 }
@@ -40,14 +64,13 @@ function offer(array &$state,string $id,bool $price=false,?int $size=null): arra
     $s=knowledge()['services'][$id];
     $state=['page'=>$s['page'],'service'=>$id];
     if($size && $s['group']==='training')$state['size']=$size;
-    $cost=$s['price']??'По запросу';
-    if($cost==='По запросу')$cost=$s['group']==='education'?'Стоимость корпоративного обучения зависит от формата и размера группы.':'Стоимость согласуем после уточнения объёма работ.';
-    if($id==='team')$cost.=' за группу до 6 человек';
-    if($id==='practicum')$cost.=' за группу до 12 человек';
-    if($size>12 && $s['group']==='training')$cost='Для группы больше 12 человек стоимость рассчитывается отдельно.';
+    $cost=costFor($id,$size);
+    if($id==='selling' && !$price)$cost.="\nПроводим очно и онлайн. Онлайн-программа рассчитана на 24 часа.";
     $body=$price?$cost:$s['work']."\n\n".$s['result']."\n\n".$cost;
     $ask=nextQuestion($id);
     if($size && in_array($s['group'],['education','training'],true))$ask='Какую рабочую задачу должна научиться решать группа?';
+    if($price && $s['group']==='education')$ask=$size?'В каком городе и когда планируете обучение?':'Сколько человек планируете обучить и в каком формате?';
+    if($price && $id==='strategy')$ask='Сколько руководителей примут участие и какое решение нужно принять?';
     if(!$price && $id==='finance')$body="Поможем настроить управленческий учёт. ".$body;
     return [serviceName($id)."\n".$body."\nhttps://igalay.com/#".$id."\n\n".$ask,
         [['Стоимость','Подробнее'],['Оставить заявку','Меню']]];
@@ -76,6 +99,18 @@ function recommend(string $value,array &$state): array {
         return choices($state,'Что хотите изменить в бизнесе? Выберите задачу или опишите ситуацию своими словами.',array_combine(array_column($kb['goals'],0),array_map(fn($n)=>'goal'.$n,array_keys($kb['goals']))));
     $groups=['Консалтинг'=>'consulting','Обучение'=>'education','Автоматизация'=>'ai','ИИ для команды'=>'training','ИИ для себя'=>'personal'];
     if($has('^(спасибо|благодарю|спасибо большое)$'))return ['Пожалуйста! Если захотите обсудить детали с Евгением, нажмите «Оставить заявку».',mainKeys()];
+    $price=$has('сколько|стоимост|стоит|стоят|(?:^| )цен[аыуе]?(?: |$)|тариф|почем|бюджет|прайс|расценк|во что обойд|во сколько обойд|скока|оплатить') && !$has('сколько (дней|часов|занятий|длится|времени|человек|участников)|защит.{0,5}цен|стоит ли');
+    if($has('^(прайс лист|все цены|общий прайс|ваши цены|покажи прайс)$'))return priceMenu($state,$groups);
+    if($price && $has('^(а |и |ну |подскажите |скажите )?(сколько|сколько это|сколько это стоит|сколько стоит|сколько будет стоить|сколько денег|сколько в рублях|цена|цены|по цене|что по цене|стоимость|какая цена|какие цены|почем|прайс|тарифы|расценки|какая стоимость|сколько с меня|сколько надо заплатить|сколько будет|ценник)$')){
+        if($last)return offer($state,$last,true,$state['size']??null);
+        if(in_array('training',$opts,true))return priceMenu($state,$groups);
+        if(in_array('team',$opts,true))return groupList($state,'training','Стоимость обучения ИИ для команды. Сколько человек будет в группе?');
+        if(in_array('basic',$opts,true))return groupList($state,'personal','Стоимость персональных услуг по ИИ.');
+        if(in_array('strategy',$opts,true))return groupList($state,'consulting','Рассчитываем стоимость по объёму работ. Какая задача у компании?');
+        if(in_array('nego',$opts,true))return groupList($state,'education',costFor('nego'));
+        if(in_array('audit',$opts,true))return groupList($state,'ai',costFor('audit'));
+        if(!$opts)return priceMenu($state,$groups);
+    }
     if($has('^(все услуги|каталог)$') || !$last && $has('^(каталог|все услуги|что вы делаете|услуги|что умеешь|прайс|цены)$'))
         return choices($state,"В каталоге 21 услуга. Что вам интересно?\nhttps://igalay.com/#catalog",$groups);
     foreach($groups as $label=>$g)if(normalized($label)===$q)$pick=$g;
@@ -86,11 +121,28 @@ function recommend(string $value,array &$state): array {
         if($page!==$state['page'])$state=['page'=>$page];
         return [$text,mainKeys()];
     }
-    $price=$has('сколько стоит|стоимост|^сколько денег|цен[аыу]|тариф|почем|бюджет');
+
     $ai=$has('(?:^| )(ии|ai|gpt)(?: |$)|нейросет|чатгпт|chatgpt|автоматиз|искусственн.{1,5}интеллект');
     $learn=$has('науч|обуч|тренинг|курс|практикум|семинар|воркшоп');
     $size=preg_match('~(?:^| )(\d{1,4}) *(?:чел|сотруд|участ|менедж|руковод|нас|$)~u',$q,$m)?(int)$m[1]:null;
-    if(!$size && $last && ($price||$q==='подробнее'))$size=$state['size']??null;
+    if($price && $last && $has('^(а |и )?(сколько стоит|сколько будет стоить|стоимость|цена|почем|сколько выйдет) (этот тренинг|этот курс|эта услуга|эта программа|за группу|за человека|для нас|для команды|с человека|такой проект)$')){
+        if($has('за человека|с человека') && in_array($last,['team','practicum'],true))return offer($state,$last,true,$state['size']??null);
+        if(!$ai && !in_array($last,['basic','consultation','first','lux'],true))return offer($state,$last,true,$state['size']??null);
+    }
+    if($price){
+        foreach($kb['services'] as $key=>$item){
+            $names=[$item['title']];
+            if(isset($item['brand']))$names[]=explode(' · ',$item['brand'])[0];
+            foreach($names as $name)if(str_contains(' '.$q.' ',' '.normalized($name).' '))
+                return offer($state,$key,true,$size??($last===$key?($state['size']??null):null));
+        }
+        if($has('консультац|час с евгени|час евгени')&&!$has('консалтинг|стратег|финанс|управленческ|продаж|закуп'))return offer($state,'consultation',true);
+        if($has('практикум'))return offer($state,'practicum',true,$size);
+        if($has('обучен|тренинг|семинар')&&!$ai&&!$has('по |продаж|сервис|переговор|менеджмент|руководител|управлен|обратн|делегир'))return groupList($state,'education',costFor('nego'));
+        if($ai && $has('внедр|автоматизац')&&!$learn)return offer($state,'launch',true);
+        if($ai && !$learn && $has('^(а )?(сколько стоит|цены на|стоимость) (galay )?(ии|ai)$'))return priceMenu($state,$groups);
+    }
+    if($last==='selling' && $has('очно|офлайн|оффлайн|онлайн|формат')&&!$ai&&!$has('нейросет|переговор|сервис|другой тренинг'))return offer($state,'selling',$price,$size);
     $training=in_array('team',$opts,true)||in_array($last,['team','practicum'],true);
     $private=in_array('basic',$opts,true)||in_array($last,['basic','first','lux','consultation'],true);
     if(in_array('manager',$opts,true) && count($opts)===2){
@@ -126,6 +178,7 @@ function recommend(string $value,array &$state): array {
         default=>''
     };
     if($id)return offer($state,$id,$price,$size);
+    if($price && !$last && !$ai && !$learn && !$training && !$private && !$has('консалт|менеджмент|руководител'))return priceMenu($state,$groups);
     if($has('менеджмент|управля.{0,12}(людьми|команд)|управлени.{0,8}(людьми|команд)|обуч.{0,12}руководител'))
         return choices($state,"Для руководителей есть две корпоративные программы.\n\nМЕНЕДЖЕР4К — 14 онлайн-занятий. Как ставить задачи и проверять результат без переделок.\n\nEXECUTIVE4K — 3 дня. Как передать часть решений команде и сохранить контроль.\n\nЧто сейчас сложнее?",['Ставить задачи'=>'manager','Дать самостоятельность'=>'executive']);
     if($has('^для себя$') && (isset($opts['Ставить задачи']) || str_starts_with($state['page'],'programs/'))){
@@ -141,9 +194,9 @@ function recommend(string $value,array &$state): array {
         return choices($state,'Хотите автоматизировать процесс, обучить сотрудников или настроить ИИ для себя?',array_slice($groups,2));
     }
     if($learn||$has('корпоративное обучение'))return groupList($state,'education','Проводим корпоративные тренинги. Какой навык нужен команде?');
-    if($has('консалтинг'))return groupList($state,'consulting','Какую задачу нужно решить?');
+    if($has('консалтинг'))return groupList($state,'consulting','Стоимость зависит от объёма работ. Какую задачу нужно решить?');
     if($last && ($price||$has('подроб|результат|срок|формат|что получ|как проход|сколько длится|что входит')))
-        return offer($state,$last,$price&&!$has('длится|времени|занятий'),$size);
+        return offer($state,$last,$price&&!$has('длится|времени|занятий'),$size??($state['size']??null));
     if($has('^кто (ведет|проводит|тренер)|евгени|денис')){
         return ['Евгений Галай ведёт консалтинговые проекты и корпоративное обучение. В проектах GALAY AI Евгений отвечает за бизнес-задачу и внедрение, Денис Елшин — за техническую часть. https://igalay.com/about.html',mainKeys()];
     }
