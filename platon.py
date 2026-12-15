@@ -53,7 +53,7 @@ def library():
     for path in ROOT.rglob('*.html'):
         if path.name == '404.html':
             continue
-        html = path.read_text().split('<main',1)[-1].split('</main>')[0]
+        html = path.read_text().split('<aside class="platon-guide"',1)[0].split('<main',1)[-1].split('</main>')[0]
         html = re.sub('<(script|style|form|nav)\\b.*?</\\1>', '', html, flags=re.S)
         # Open-group offers are dated and never a quote for a company.
         html = re.sub(r'<div class="section price-section" data-open-group.*?(?=<div class="section faq-section")', '', html, flags=re.S)
@@ -94,7 +94,7 @@ def normalize(text):
 def questions():
     result={}
     for key in library():
-        html=(ROOT/key).read_text()
+        html=(ROOT/key).read_text().split('<aside class="platon-guide"',1)[0]
         for q,a in re.findall(r'<summary[^>]*>(.*?)</summary>(.*?)</details>',html,re.S):
             result.setdefault(normalize(clean(q)),{})[key]=clean(a)
     return result
@@ -131,6 +131,8 @@ def match(text,previous):
 
 
 ADVICE={
+    'restaurant.html':'Евгений был генеральным директором и управляющим партнёром. С командой, которую он создал, бизнес прошёл через кризисы и вырос с одного ресторана до пяти. Вместе они запустили несколько проектов с нуля. Прибыль компании выросла втрое.',
+    'alterini.html':'Евгений придумал бренд ALTERINI и вместе с командой запустил собственную торговую марку. Сейчас он ведёт маркетинг как интерим-менеджер. Хотите запустить свою марку или усилить команду?',
     'about.html':'Евгений Галай руководит GALAY ADVISORY и лично ведёт проекты для собственников бизнеса. Был коммерческим директором и партнёром MAUNFELD в Казахстане, директором по продажам маркетплейса OHI-S, CEO и партнёром в ресторанном бизнесе. В Alterini работает как интерим-менеджер по маркетингу. Какую задачу хотите обсудить с Евгением?',
     'finance.html':'Поможем настроить управленческий учёт. Сверим прибыль, движение денег и баланс, составим платёжный календарь. Каких цифр сейчас не хватает для решения?',
     'report.html':'В дистрибуционной компании сотрудники вручную объединяли выгрузки из нескольких баз. Мы автоматизировали сбор данных, а команда проверяет готовую сводку. Подготовка отчёта сократилась с двух недель до четырёх часов. Сколько времени занимает ваш отчёт?',
@@ -210,6 +212,8 @@ def answer(text, previous=''):
         if has('chatgpt|claude|gemini|deepseek'):path='ai/article-which-ai.html'
         if path=='ai.html':intro='Можно начать с личного помощника, практикума для команды или разбора операции для автоматизации. Что чаще отнимает время — отчёты, встречи или работа с документами?'
     elif has('сравнить.{0,15}кп|сопоставить.{0,20}предложен'):path='ai/article-suppliers.html'
+    elif has('ресторан|прибыл.{0,12}втрое'):path='restaurant.html'
+    elif has('альтерини|alterini|этикетк'):path='alterini.html'
     elif has('временн.{1,6}руков|интерим|interim'):path='interim.html'
     elif slug:
         path='programs/'+slug+'/index.html'
@@ -225,14 +229,14 @@ def answer(text, previous=''):
     elif has('консалт|консультац|бизнес'):
         path='consult.html'
         intro='Берём проекты под ключ, от диагностики до внедрения. Проводим стратегические сессии, разбираем работу отдела продаж и экономику закупок. Евгений также может временно возглавить проект. Какое решение вы хотите принять?'
-    elif has('альтерини|alterini|этикетк'):path='alterini.html'
     elif has('управленческ.{1,4}отчет'):path='report.html'
     elif has('кейс|пример.{1,6}работ|проекты'):
         path='projects.html'
-        intro='Как выбрать главный акцент на этикетке диаметром 50 мм? Как сократить подготовку отчёта с двух недель до четырёх часов? Могу рассказать о работе с упаковкой Alterini или об автоматизации отчётности в дистрибуции.'
+        intro='Могу рассказать, как Евгений создал бренд ALTERINI, управлял ресторанным бизнесом или помог сократить подготовку отчёта с двух недель до четырёх часов. Какой опыт вам интересен?'
     elif has('галай|евгени|о компании'):path='about.html'
     elif has('политик|персональн.{1,6}данн'):path='privacy.html'
     elif previous and (pricing or has('^а |для кого|сколько|формат|длится|подробнее|срок|что входит')):path=previous
+    if path in ('restaurant.html','alterini.html'):intro=ADVICE[path]
     pages=library()
     def link(key):return SITE+key.removesuffix('index.html')
     if not path and previous and has('сертифик|длит|оплат|получу|дней|пакет|gold|basic'):

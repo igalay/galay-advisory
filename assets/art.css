@@ -59,3 +59,62 @@
   #main .strip-print + .quiz {width:69%}
   #main .quiz-foot {clear:both}
 }
+
+/* Projects and founder's column */
+@media (min-width:960px) {
+  #main .selected-work .project-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(22px,3vw,44px)}
+}
+#main .brand-board {background:#edf6fa}
+#main .brand-board img {height:97%;width:100%;object-fit:contain}
+#main .growth-board {background:#123f54;color:white}
+#main .growth-board span {font:800 31cqw/1 Manrope,sans-serif;letter-spacing:-.07em;transform:rotate(-7deg)}
+#main .growth-board:after {content:"";position:absolute;bottom:17%;width:47%;height:3%;background:#ff5b40;transform:rotate(-7deg)}
+body #main #founder.founder-note {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:6%;align-items:center;margin-block:var(--space);padding:clamp(22px,4vw,54px);background:#edf7fb}
+body #main #founder.founder-note img {width:100%;height:auto}
+body #main #founder.founder-note h2,#main .session-formats h2,#main .decision h2,#main .workbench h2 {font-size:clamp(28px,3.4vw,52px);line-height:1.1;letter-spacing:-.045em;margin:0 0 24px;text-wrap:balance}
+body #main #founder.founder-note p,#main .session-formats p,#main .decision dl,#main .agenda,#main .workbench p {font-size:clamp(16px,1.3vw,19px);line-height:1.55}
+body #main #founder.founder-note .kicker {font-size:14px;margin:0 0 14px}
+body #main #founder.founder-note a {font-weight:800;color:#115a7b;display:inline-block;margin-top:10px}
+body #main #founder.founder-note a span {font-weight:500}
+#main .decision,#main .workbench {padding:clamp(20px,4vw,52px);background:#edf7fb;margin:var(--space) 0}
+#main .session-formats {margin:var(--space) 0}
+.session-formats>div {display:grid;grid-template-columns:repeat(3,1fr);gap:4%}
+.session-formats article {border-top:2px solid #126a90}
+#main .session-formats h3 {margin:22px 0 10px;line-height:1.15;font-size:clamp(22px,2vw,29px)}
+#main :is(.decision dl,.agenda) {display:grid;grid-template-columns:auto 1fr;gap:18px 5%;margin:24px 0}
+#main :is(.decision,.agenda) dt {font-weight:800;color:#07587a}
+#main :is(.decision,.agenda) dd {margin:0}
+#main #checkup label {display:block;font-weight:700;margin:18px 0}
+#checkup select {display:block;margin-top:6px;width:100%;max-width:640px;font:inherit;font-weight:500;color:#192832;background:white;padding:12px;border:1px solid #7597a7}
+#main .plain-action {font:inherit;background:none;padding:12px;border:none;text-decoration:underline;color:#125c78;cursor:pointer}
+#diagnosis:not(:empty) {margin-top:24px;padding:4px 20px;background:#fff}
+#main #diagnosis a {color:#07587a;text-decoration:underline}
+#main .platon-guide {display:flex;gap:24px;align-items:center;max-width:1140px;margin:56px auto;padding:25px 0;border-block:1px solid #bfd5df;color:#172832;text-align:left}
+#main .platon-guide>div {flex:1}
+#main .platon-guide img {flex:none;width:84px;height:auto}
+#main .platon-guide p {font:500 16px/1.5 Manrope,sans-serif;margin:0 0 6px;max-width:60ch}
+#main .platon-guide details {border:0;padding:0;margin:0}
+#main .platon-guide summary {font:800 clamp(18px,2vw,24px)/1.25 Manrope,sans-serif;cursor:pointer;padding:5px 0;min-height:44px;gap:12px;position:relative;list-style:none}
+#main .platon-guide summary::-webkit-details-marker {display:none}
+#main .platon-guide a {display:inline-block;font:700 16px/1.4 Manrope,sans-serif;text-decoration:underline;text-underline-offset:4px;color:#07587a;padding:10px 0}
+#main .ask-platon img {display:block;margin-bottom:12px}
+@media(max-width:760px){
+  body #main #founder.founder-note,.session-formats>div {grid-template-columns:1fr;gap:16px}
+  body #main #founder.founder-note img {max-width:260px}
+  #main .decision dl {grid-template-columns:1fr;gap:5px}
+  #main .decision dt {margin-top:10px}
+  #main .platon-guide {display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px 14px;margin:32px auto;align-items:start}
+  #main .platon-guide img {width:48px}
+  #main .platon-guide>a {grid-column:2}
+  #main #checkup button {white-space:normal;max-width:100%;height:auto}
+}
+@media (prefers-reduced-motion:no-preference){
+  #main .interactive .advice:not([hidden]),#main details[open]>:not(summary) {animation:reveal-copy .26s ease-out}
+  @keyframes reveal-copy {from {translate:0 7px} to {opacity:1;translate:0 0}}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  #main .spot-art[src*="/sup-"] {pointer-events:auto;transition:rotate .36s ease,scale .36s ease}
+  #main .spot-art[src*="/sup-"]:hover {rotate:-4deg;scale:1.045}
+  #main :is(a.button,button.button,.btn) {transition:translate .18s,box-shadow .18s}
+  #main :is(a.button,button.button,.btn):hover {translate:0 -2px;box-shadow:0 4px 0 #15364725}
+}

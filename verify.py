@@ -102,7 +102,17 @@ for file in root.rglob('*.html'):
     assert 'download="GALAY-Advisory.pdf"' in source,file
     assert ('noindex' in doc.meta['robots']) != live
     assert 'тестовой форме' not in source and 'Тестовая форма' not in source
-assert len(targets) == 49
+assert len(targets) == 50
+# Previously bundled photos and presentations must stay outside both builds.
+for file in root.rglob('*'):
+    assert not file.name.startswith(('photo-1.jpg','photo-2.jpg','programma_','programma-')), file
+for file in root.glob('programs/*/index.html'):
+    assert '/uploads/2024/02/programma' not in file.read_text(), file
+guides = list((root/'assets/guides').glob('*.pdf'))
+assert len(guides) == 4
+for file in guides:
+    data=file.read_bytes()
+    assert data.startswith(b'%PDF-') and b'/Subtype /Image' not in data, file
 for src,dest,fragment in refs:
     assert dest.is_file() and root in dest.parents, (src,dest)
     assert not fragment or fragment in targets[dest], (src,dest,fragment)

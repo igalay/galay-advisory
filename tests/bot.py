@@ -10,7 +10,7 @@ import inquiry
 import platon
 
 lib=platon.library()
-assert len(lib)==48 and sum(f for ps,_ in lib.values() for _,_,f in ps)==71
+assert len(lib)==49 and sum(f for ps,_ in lib.values() for _,_,f in ps)==71
 for slug,(name,_) in platon.COURSES.items():
     path='programs/'+slug+'/index.html'
     assert not lib[path][1] and 'BYN' not in platon.answer('А сколько стоит?',path)[0]
@@ -49,12 +49,12 @@ with patch.dict(os.environ,{'GALAY_WEBHOOK_SECRET':'x'*32}),patch('telegram_api.
     assert post(5,'привет')==503
     send.side_effect=None
     assert post(5,'привет')==200
-print('48 pages, 71 answers, programmes, calendar, private chat, follow-up, duplicate and retry OK')
+print('49 pages, 71 answers, programmes, calendar, private chat, follow-up, duplicate and retry OK')
 
 import re
 checked=0
 for path in lib:
-    html=(platon.ROOT/path).read_text()
+    html=(platon.ROOT/path).read_text().split('<aside class="platon-guide"',1)[0]
     for q,a in re.findall(r'<summary[^>]*>(.*?)</summary>(.*?)</details>',html,re.S):
         result,page=platon.answer(platon.clean(q),path)
         assert result.startswith(platon.clean(a)) and page==path,(q,result)
@@ -83,3 +83,6 @@ with patch.dict(os.environ,{'GALAY_WEBHOOK_SECRET':'x'*32,'GALAY_OWNER_ID':'99'}
     assert len(forwarded)==1 and task in forwarded[0] and '@example_user' in forwarded[0]
     assert 'test@example.org' not in forwarded[0]
 print('All 71 verbatim FAQ answers, dialogue, edit, cancel, consent and acknowledgement failure OK')
+
+assert 'втрое' in platon.answer('Расскажите о ресторанном бизнесе')[0]
+assert 'торговую марку' in platon.answer('Проект ALTERINI')[0]

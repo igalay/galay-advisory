@@ -20,7 +20,7 @@ const assert=require('node:assert/strict');
           assert.equal(await p.locator('.advice:visible').count(),6);
           continue;
         }
-        await p.locator('a[href="#goals"]').click();
+        await p.locator('.cover a[href="#goals"]').click();
         const buttons=p.locator('#goals button');
         assert.equal(await buttons.count(),6);
         for(let i=0;i<6;i++){

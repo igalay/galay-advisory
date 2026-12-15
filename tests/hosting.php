@@ -1,7 +1,7 @@
 <?php
 require $argv[1];
 function check($ok){if(!$ok)throw new Exception('Check failed');}
-$kb=knowledge();check(count($kb['pages'])===48);
+$kb=knowledge();check(count($kb['pages'])===49);
 $n=0;
 foreach($kb['faq'] as $question=>$matches){
     foreach($matches as $key=>$expected){
@@ -11,8 +11,9 @@ foreach($kb['faq'] as $question=>$matches){
 }
 check($n===71);
 $page='';
-check(str_contains(consult('Проекты',$page),'Alterini') && $page==='projects.html');
-check(str_contains(consult('Расскажи про Alterini',$page),'50 мм') && $page==='alterini.html');
+check(str_contains(consult('Проекты',$page),'ALTERINI') && $page==='projects.html');
+check(str_contains(consult('Расскажи про Alterini',$page),'торговую марку') && $page==='alterini.html');
+check(str_contains(consult('Ресторанный бизнес',$page),'втрое') && $page==='restaurant.html');
 check(str_contains(consult('Кейс про отчёт',$page),'сводк') && $page==='report.html');
 $page='';
 echo consult('хочу обучиться менеджменту',$page)."\n";
@@ -32,4 +33,4 @@ foreach($messages as $i=>$text){
 check(count($out)===8);
 check($out[6][0]==='45' && str_contains($out[6][1],'@example_user'));
 check(!str_contains($db->querySingle('SELECT data FROM dialogues'),'example_user'));
-echo "48 pages, 71 answers, courses, prices, dates and once-only forward OK\n";
+echo "49 pages, 71 answers, courses, prices, dates and once-only forward OK\n";

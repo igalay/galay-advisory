@@ -9,7 +9,7 @@ sys.path.insert(0,str(base))
 import platon
 
 pages=platon.library()
-assert len(pages)==48
+assert len(pages)==49
 content={}
 for path,(parts,prices) in pages.items():
     html=(platon.ROOT/path).read_text()

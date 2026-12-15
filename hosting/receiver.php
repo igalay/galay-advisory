@@ -64,7 +64,8 @@ function consult(string $value,string &$page): string {
         return 'Даты корпоративного обучения согласуем с вашей командой. Сколько человек планируют участвовать?';
     }
     $path='';
-    if($has('альтерини|alterini|этикетк'))$path='alterini.html';
+    if($has('ресторан|прибыл.{0,12}втрое'))$path='restaurant.html';
+    elseif($has('альтерини|alterini|этикетк'))$path='alterini.html';
     elseif($has('отчет') && ($has('кейс|проект|управленческ') || $page==='projects.html'))$path='report.html';
     elseif($ai || (str_starts_with($page,'ai') && $has('для себя|для команды|для компании'))){
         $path=match(true){

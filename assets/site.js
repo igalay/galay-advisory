@@ -160,7 +160,22 @@ if (skill) {
     const anchor = document.createElement('a');
     anchor.href = program.href;
     anchor.textContent = program.innerText.split('\n')[0].trim()+' →';
-    box.append('Подойдёт программа', anchor);
+    const exercises = {
+      executive4k:'Разделите решения по уровням полномочий на примере своего отдела.',
+      menedzher4k:'Поставьте задачу и согласуйте с сотрудником критерии результата.',
+      nego:'Отработайте ответ закупщику, который требует скидку.',
+      'prodazhi-eto-sex':'Проведите разговор от выяснения потребности до согласования следующего шага.',
+      creativenost:'Измените постановку задачи и сравните несколько вариантов продукта.',
+      'iskrennij-servis':'Разберите претензию клиента и составьте ответ от лица компании.',
+      feedback:'Дайте обратную связь по конкретному поступку сотрудника.'
+    };
+    const task=document.createElement('p');
+    task.textContent=exercises[skill.value];
+    const cta=document.createElement('a');
+    cta.href='contact.html';cta.textContent='Запросить программу для команды →';
+    cta.dataset.service='Тренинг для команды · '+anchor.textContent.replace(' →','');
+    box.append('Подойдёт программа ', anchor, task, cta);
+    prepareContact(cta);
   };
   skill.addEventListener('change',suggest);
   suggest();
@@ -176,15 +191,24 @@ for (const calculator of document.querySelectorAll('.estimator')) {
       return;
     }
     const [a,b,c,d,e,f] = fields.map(i=>i.valueAsNumber);
-    if (calculator.dataset.model === 'inventory') {
+    if (calculator.dataset.model === 'break-even') {
+      const contribution = Math.round(b*100)-Math.round(c*100);
+      const units = Math.ceil(Math.round(a*100)/contribution);
+      output.textContent = !a ? 'При нулевых продажах расходы уже покрыты.'+(contribution<0?' Каждая продажа приносит убыток.':'') :
+        contribution<=0 ? 'При такой цене продажи не покроют постоянные расходы. Цена должна превышать переменные расходы на единицу.' :
+        'Минимум за месяц — '+format(units)+' шт. Выручка при этом объёме — '+format(units*b)+' BYN. Вклад каждой продажи — '+format(contribution/100)+' BYN.';
+    } else if (calculator.dataset.model === 'inventory') {
       const total = c*b*(1-d/100);
       const change = Math.round((total-a*b)*100)/100;
       const effect = change>0?'Доплата':change<0?'Снижение платежа':'Изменение платежа';
       output.textContent = 'Первый заказ — '+format(a*b)+' BYN, новый — '+format(total)+' BYN. '+effect+' — '+format(Math.abs(change))+' BYN. Скидка на весь новый объём — '+format(c*b*d/100)+' BYN.';
+      const net = Math.round(c*b*d - e*100)/100;
+      output.textContent += net===0?' Расходы полностью поглотят скидку.':
+        (net>0?' Выгода после расходов — ':'Потери после расходов — ')+format(Math.abs(net))+' BYN.';
     } else {
       const hours = a*(b-c)/60;
       const effect = hours*d-f;
-      output.textContent = (hours<0?'Дополнительная нагрузка':'Освободится')+' — '+format(Math.abs(hours))+' ч в месяц. Эффект за вычетом поддержки — '+format(effect)+' BYN в месяц. '+
+      output.textContent = (hours<0?'Дополнительная нагрузка':'Освободится')+' — '+format(Math.abs(hours))+' ч в месяц. Эффект за вычетом поддержки — '+format(effect)+' BYN в месяц. За первый год с учётом запуска — '+format(effect*12-e)+' BYN. '+
         (effect<=0?'При этих условиях окупаемости нет.':e===0?'Начальных вложений нет.':'Расчётная окупаемость — '+format(Math.ceil(e/effect*100)/100)+' мес.');
     }
   };
@@ -226,3 +250,39 @@ document.addEventListener('click',e=>{
 });
 if (form) form.addEventListener('input',()=>countEvent('started'),{once:true});
 if (skill) skill.addEventListener('change',()=>countEvent('recommend'),{once:true});
+
+const checkup = document.getElementById('checkup');
+if (checkup) {
+  const advice = {
+    people:['Передайте руководителю одно повторяющееся решение. Определите предел расходов и назначьте дату разбора.','interim.html','Как передать управление'],
+    rules:['Согласуйте, что руководитель решает сам, а когда подключает вас. Отработайте это на недавней ситуации.','programs/executive4k/index.html','Тренинг для руководителей'],
+    cash:['Составьте календарь поступлений и обязательных платежей на ближайший месяц. Начните с дат, когда остаток может стать отрицательным.','finance.html','Настроить финансовый контроль'],
+    plan:['Разберите последнее совещание. У каждого решения должны быть ответственный, первый шаг и дата проверки.','strategy.html#sample','Открыть образец решения'],
+    ok:['По ответам явных затруднений в этих трёх областях нет. Проверьте, совпадают ли приоритеты руководителей на следующий квартал.','strategy.html#agenda','Пример сессии']
+  };
+  const result = document.getElementById('diagnosis');
+  checkup.hidden=false;
+  for (const action of ['change','reset']) checkup.addEventListener(action,()=>result.replaceChildren());
+  checkup.addEventListener('submit',e=>{
+    e.preventDefault();
+    const answers = Array.from(checkup.querySelectorAll('select'), s=>s.value);
+    const codes = ['cash','people','rules','plan'].filter(key=>answers.includes(key));
+    result.replaceChildren();
+    for (const key of codes.length ? codes : ['ok']) {
+      const [copy,href,label] = advice[key];
+      const p=document.createElement('p'),a=document.createElement('a');
+      a.href=href;a.textContent=label+' →';
+      p.append(copy+' ',a);result.append(p);
+    }
+    result.focus();
+  });
+}
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+  const observer=new IntersectionObserver(items=>{
+    for (const {target,isIntersecting} of items) if(isIntersecting) {
+      observer.unobserve(target);
+      target.animate([{opacity:.55,transform:'translateY(13px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'});
+    }
+  });
+  document.querySelectorAll('.spot-art,.brand-board img,.founder-note img,.platon-guide img').forEach(img=>observer.observe(img));
+}

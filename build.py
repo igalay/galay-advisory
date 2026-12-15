@@ -211,7 +211,7 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         trail = [('Главная',origin+'/')]
         if program or slug in notes:
             trail.append(('Обучение',origin+'/education.html'))
-        elif path in ('alterini.html','report.html'):
+        elif path in ('alterini.html','restaurant.html','report.html'):
             trail.append(('Проекты',origin+'/projects.html'))
         elif path in ('finance.html','strategy.html','sales.html','inventory.html','interim.html'):
             trail.append(('Консалтинг',origin+'/consult.html'))
@@ -225,6 +225,7 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         schema['@graph'].append({'@type':'Article','headline':notes[slug]['title'],
                                   'author':{'@id':organization['@id']},'url':url})
     text = artwork.decorate(text, path, out, prefix)
+    text = text.replace('</main>', artwork.assistant(path, prefix, title)+'</main>', 1)
     tags = [f'<link rel="stylesheet" href="{prefix}assets/practice.css">',
             f'<link rel="stylesheet" href="{prefix}assets/type.css">',
             f'<link rel="canonical" href="{url}">',
@@ -240,7 +241,7 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         tags.append(f'<meta property="og:{key}" content="{escape(value)}">')
     tags.append('<meta name="twitter:card" content="summary_large_image">')
     tags.append('<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False).replace('<',r'\u003c')+'</script>')
-    if path in ('index.html','projects.html','alterini.html','report.html'):
+    if path in ('index.html','projects.html','restaurant.html','alterini.html','report.html'):
         tags.append('<link rel="stylesheet" href="assets/projects.css">')
     if path == 'index.html':
         tags.extend(['<link rel="stylesheet" href="assets/home.css">',
@@ -248,7 +249,7 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         tags.append('<link rel="preload" href="assets/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>')
     tags.append(f'<link rel="stylesheet" href="{prefix}assets/interaction.css">')
     tags.append(f'<link rel="stylesheet" href="{prefix}assets/offers.css">')
-    if 'spot-art' in text:
+    if 'spot-art' in text or 'platon-guide' in text:
         tags.append(f'<link rel="stylesheet" href="{prefix}assets/art.css">')
     text = text.replace('</head>','\n'.join(tags)+'</head>')
     # Reserve mobile navigation and media geometry before deferred scripts run.
