@@ -248,7 +248,8 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
                      '<script defer src="assets/home.js"></script>'])
         tags.append('<link rel="preload" href="assets/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>')
     tags.append(f'<link rel="stylesheet" href="{prefix}assets/interaction.css">')
-    tags.append(f'<link rel="stylesheet" href="{prefix}assets/offers.css">')
+    offers_css = 'offers.css?v=20' if path == 'ai.html' else 'offers.css'
+    tags.append(f'<link rel="stylesheet" href="{prefix}assets/{offers_css}">')
     if 'spot-art' in text or 'platon-guide' in text:
         tags.append(f'<link rel="stylesheet" href="{prefix}assets/art.css">')
     text = text.replace('</head>','\n'.join(tags)+'</head>')

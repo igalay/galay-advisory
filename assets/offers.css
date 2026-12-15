@@ -76,15 +76,21 @@ body .company-footer .company-intro a.company-pdf:hover{text-decoration:underlin
 #main .solo .price{font-size:clamp(22px,2.15vw,34px)}
 #main.ai-studio .ai-choices{display:flex;gap:12px 36px;flex-wrap:wrap;font-size:16px;font-weight:700;text-underline-offset:5px}
 #main .ai-expert{color:var(--ink);margin-block:var(--space);scroll-margin-top:28px}
-#main .ai-expert .cto-profile{display:grid;grid-template-columns:40% 1fr;background:var(--tone);align-items:center}
-#main .ai-expert .cto-profile img{width:100%;height:100%;object-fit:cover;display:block}
-#main .ai-expert .cto-copy{padding:clamp(28px,4.3vw,72px)}
+#main .ai-expert .cto-profile{
+ --portrait:clamp(190px,21vw,268px);
+ display:grid;grid-template-columns:var(--portrait) minmax(0,1fr);
+ align-items:center;justify-content:center;gap:clamp(26px,5vw,76px);
+ background:var(--tone);padding:clamp(24px,3vw,44px) clamp(24px,4vw,64px)
+}
+#main .ai-expert .cto-profile img{display:block;width:100%;height:auto;aspect-ratio:4/5}
+#main .ai-expert .cto-copy{max-width:65ch}
+#main .ai-expert .cto-copy h2{font-weight:780;line-height:1.05;letter-spacing:-.05em;font-size:clamp(34px,4vw,56px);margin:14px 0 18px}
+#main .ai-expert .cto-copy .specialty{font-size:clamp(19px,1.6vw,24px);margin-bottom:12px}
 #main .ai-expert p{margin:0;font-size:clamp(16px,1.25vw,19px);line-height:1.53;text-wrap:pretty}
 #main .ai-expert .eyeline{display:flex;align-items:center;gap:12px;font-size:clamp(11px,1vw,14px);font-weight:780;letter-spacing:.085em;line-height:1.4;text-transform:uppercase}
 #main .ai-expert .eyeline:before{content:'';display:block;width:10px;height:10px;flex:none;background:#df341c;border-radius:50%}
-#main .ai-expert .cto-copy h2{font-size:clamp(38px,5.55vw,80px);font-weight:780;line-height:1.05;letter-spacing:-.057em;margin:20px 0 24px}
 #main .ai-expert .specialty,#main .ai-expert .lead-line{font-size:clamp(20px,1.85vw,28px);font-weight:640;letter-spacing:-.025em;line-height:1.27;margin-bottom:18px;text-wrap:balance}
-#main .ai-expert .cto-link{display:inline-flex;align-items:center;gap:20px;padding:14px 22px;margin-top:28px;background:var(--ink);color:white;text-decoration:none;font-size:16px;font-weight:700;line-height:1.4}
+#main .ai-expert .cto-link{display:inline-flex;align-items:center;gap:12px;padding:14px 22px;margin-top:20px;background:var(--ink);color:white;text-decoration:none;font-size:16px;font-weight:700;line-height:1.4}
 #main .ai-expert .cto-link:hover{background:var(--accent)}
 #main .ai-expert .work-title{font-size:clamp(30px,3.5vw,52px);letter-spacing:-.045em;line-height:1.08;margin:clamp(40px,5vw,80px) 0 32px}
 #main .ai-expert .cto-work{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,78px)}
@@ -93,28 +99,26 @@ body .company-footer .company-intro a.company-pdf:hover{text-decoration:underlin
 #main .ai-expert h4 i{font-size:.6em;font-style:normal;font-weight:500;color:var(--ink)}
 #main .ai-expert article a{display:block;margin-top:auto;padding-top:24px;font-weight:750;font-size:16px;text-underline-offset:5px}
 #main .ai-expert article a:hover{color:var(--accent)}
-@media(max-width:960px){
- #main .ai-expert .cto-profile{grid-template-columns:42% 1fr}
- #main .ai-expert .cto-profile img{height:auto}
- #main .ai-expert .cto-copy{padding:24px}
- #main .ai-expert .cto-copy h2{margin:14px 0 16px}
-}
-@media(max-width:740px){
- #main .ai-expert .cto-profile,.ai-expert .cto-work{grid-template-columns:1fr}
- #main .ai-expert .cto-profile img{aspect-ratio:1.08;object-position:50% 32%}
- #main .ai-expert .cto-copy{padding:26px 20px}
- #main .ai-expert .cto-copy h2{font-size:clamp(32px,9vw,54px)}
- #main .ai-expert .cto-work{gap:42px}
- #main .ai-expert h4{font-size:clamp(38px,12vw,62px)}
- #main .ai-expert .cto-link{width:100%;justify-content:space-between;padding:14px}
-}
-
-@media(min-width:961px){
- #main #evgeniy .cto-profile{grid-template-columns:1fr 40%}
+#main .ai-expert article{min-width:0;scroll-margin-top:28px}
+#main .ai-expert .cto-work a{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(min-width:761px){
+ #main #evgeniy .cto-profile{grid-template-columns:minmax(0,1fr) var(--portrait)}
  #main #evgeniy .cto-profile img{grid-area:1/2}
 }
-#main #evgeniy .cto-link{gap:12px}
-#main #evgeniy article{scroll-margin-top:28px}
-#main .ai-expert .cto-profile>* ,#main .ai-expert article{min-width:0}
-#main .ai-expert .cto-work a{max-width:100%;white-space:normal;overflow-wrap:anywhere}
-@media(max-width:370px){#main .ai-expert .cto-link{font-size:14px;gap:6px}#main .ai-expert .cto-copy{padding-inline:16px}}
+@media(max-width:760px){
+ #main .ai-expert .cto-profile{
+  grid-template-columns:clamp(80px,25vw,136px) minmax(0,1fr);
+  gap:0 clamp(14px,4vw,26px);padding:clamp(16px,5vw,32px)
+ }
+ #main .ai-expert .cto-copy{display:contents}
+ #main .ai-expert .cto-profile img{grid-row:1/3}
+ #main .ai-expert .cto-copy .eyeline{font-size:11px;letter-spacing:.045em;align-self:end}
+ #main .ai-expert .cto-copy .eyeline:before{display:none}
+ #main .ai-expert .cto-copy h2{font-size:clamp(26px,6.9vw,42px);align-self:start;margin:8px 0 0;text-wrap:balance}
+ #main .ai-expert .cto-copy p:not(.eyeline),#main .ai-expert .cto-link{grid-column:1/-1}
+ #main .ai-expert .cto-copy .specialty{margin-top:20px;text-wrap:pretty}
+ #main .ai-expert .cto-work{grid-template-columns:1fr;gap:42px}
+ #main .ai-expert h4{font-size:clamp(38px,12vw,62px)}
+ #main .ai-expert .cto-link{justify-content:space-between;padding:14px}
+}
+@media(max-width:370px){#main .ai-expert .cto-link{font-size:14px;gap:6px}}
