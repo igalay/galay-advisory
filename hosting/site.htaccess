@@ -1,0 +1,13 @@
+DirectoryIndex index.html index.php
+ErrorDocument 404 /404.html
+RewriteEngine On
+RewriteCond %{HTTP_HOST} ^www\.igalay\.com$ [NC]
+RewriteRule ^ https://igalay.com%{REQUEST_URI} [R=301,L]
+RewriteRule ^(msl60|razbory|aparton-erp-demo|_doc|webstat|cgi-bin|\.well-known)(/|$) - [L]
+RewriteRule ^o-trenere/?$ https://igalay.com/about.html [R=301,L]
+RewriteRule ^(produkty|korporativnoe-obuchenie-s-galay-education)/?$ https://igalay.com/education.html [R=301,L]
+RewriteRule ^(o-trenere/)?privacy-policy/?$ https://igalay.com/privacy.html [R=301,L]
+RewriteRule ^(sitemap_index|page-sitemap|programs-sitemap|post-sitemap|wp-sitemap)\.xml$ https://igalay.com/sitemap.xml [R=301,L]
+RewriteRule ^index\.php$ https://igalay.com/ [R=301,L]
+RewriteRule ^api/inquiry/?$ inquiry.php [L]
+RewriteRule ^(wp-admin|wp-includes|wp-json)(/|$)|^wp-.*\.php$|^xmlrpc\.php$ - [R=404,L]
