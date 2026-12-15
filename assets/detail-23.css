@@ -1,0 +1,39 @@
+:root {
+  --site-font:Onest,Arial,sans-serif;
+  --site-paper:var(--bg); --site-ink:var(--ink); --site-accent:var(--red);
+  --site-line:var(--rule); --ocean:var(--red);
+  --title:clamp(2rem,5vw,5.15rem);
+  --section:clamp(1.75rem,3.3vw,3.6rem);
+}
+body { margin:0; font-family:var(--site-font); background:var(--bg); color:var(--ink) }
+body > main#main { width:calc(100% - 2 * var(--gutter)); padding-inline:0; max-width:1480px; margin-inline:auto }
+#main :is(h1,h2,h3,h4,button,input,textarea,select,summary,.btn,.button) { font-family:var(--site-font) }
+#main h1 { font-weight:650; letter-spacing:-.048em; line-height:1.04; overflow-wrap:anywhere }
+#main :is(h2,h3) { font-weight:650; letter-spacing:-.038em; line-height:1.13; overflow-wrap:anywhere }
+#main :is(.kicker,.eyebrow) { color:var(--muted); letter-spacing:.08em }
+#main :is(.button,.btn):not(.ghost) { background:var(--red); color:white; font-weight:570; letter-spacing:-.02em; border-radius:6px; border-color:transparent; text-decoration:none }
+#main :is(.button,.btn):not(.ghost):hover { background:#ab2010 }
+#main :is(.split,.steps,.faq,.answers,.service-head,.section-head,.price-item,.plan-item,.experience-row) { border-color:var(--rule) }
+#main :is(.band,.platon-guide,.next) { border-radius:6px; background:var(--paper); color:var(--ink) }
+#main :is(.band,.platon-guide,.next) :is(p,h2,h3) { color:var(--ink) }
+#main :is(.band,.platon-guide,.next) a:not(.button,.btn) { color:#a82716 }
+#main details > summary { font-weight:570; letter-spacing:-.02em }
+#main :is(.reading,.article) { max-width:72ch }
+.masthead,footer#contact { display:block; width:100%; max-width:none; padding:0; margin:0 }
+.masthead { z-index:50 }
+.masthead .wordmark,.masthead nav a,footer#contact a { text-decoration:none }
+.masthead .menu-toggle::after { content:none }
+.masthead button { font:inherit }
+footer#contact address { min-width:0; overflow-wrap:anywhere }
+:root { --accent:var(--red); --pale:var(--paper); --line:var(--rule) }
+#main .signature { color:var(--red); font:inherit }
+#main .signature::after { display:none }
+#main .bio img { max-width:340px; max-height:425px; margin-inline:auto; border-radius:5px; mix-blend-mode:normal; object-fit:cover }
+#main :is(.button,.btn,button[type=submit]):not(.ghost) { background-color:#c82b16; color:white }
+#main :is(.button,.btn,button[type=submit]):not(.ghost):hover { background-color:#ab2010 }
+#main :is(.inquiry input,.inquiry textarea,.inquiry select) { border-radius:5px; border-color:#8a8984 }
+#main .inquiry button { border-radius:6px }
+#main .bio .kicker { font-size:.82rem }
+@media(max-width:760px) {
+  #main .bio img { max-width:225px; height:auto }
+}

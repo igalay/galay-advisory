@@ -61,6 +61,8 @@ def make_note(note):
     return head + '</head><body><a class="skip-link" href="#main">Перейти к содержанию</a>'+frame.replace('</main>',body+'</main>')
 
 
+import layout
+frame=layout.prepare(root,out)
 for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
     path = page.relative_to(root).as_posix()
     prefix = '../' * path.count('/')
@@ -253,6 +255,8 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         if 'spot-art' in text or 'platon-guide' in text:
             tags.append(f'<link rel="stylesheet" href="{prefix}assets/art.css">')
     text = text.replace('</head>','\n'.join(tags)+'</head>')
+    if path != "index.html":
+        text=layout.render(text,frame,path,prefix,args.production)
     # Reserve mobile navigation and media geometry before deferred scripts run.
     text = text.replace('<meta charset="utf-8">','<meta charset="utf-8"><script>document.documentElement.classList.add("js")</script>',1)
     sizes = {'mark.png':(222,264),'education-transparent.png':(142,180),'ai.svg':(282,278),
@@ -302,6 +306,9 @@ if args.production:
 if not args.production:
     error = out / '404.html'
     error.write_text(error.read_text().replace('src="/assets/', 'src="assets/').replace('href="/assets/', 'href="assets/').replace('href="/"','href="index.html"').replace('href="/contact.html"','href="contact.html"'))
+error=out/'404.html'
+not_found=error.read_text().replace('<meta charset=', '<head><meta charset=',1).replace('<main>', '</head><body><header></header><main id="main">').replace('</main></html>', '</main><footer class="footer company-footer"></footer></body></html>')
+error.write_text(layout.render(not_found,frame,'404.html','/' if args.production else '',args.production))
 # Keep directory identities stable on sync-backed volumes. A failed render leaves dist intact.
 if destination.is_symlink():
     raise RuntimeError('dist must be a local directory')
