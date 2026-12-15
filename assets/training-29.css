@@ -12,7 +12,7 @@
 .training-topic { font-weight:430; font-size:clamp(16px,1.16vw,19px); margin-bottom:22px; text-wrap:pretty }
 .training-open { display:flex; align-items:center; gap:10px; font-weight:590; color:var(--red); font-size:16px; letter-spacing:-.02em }
 .training-open { margin-top:auto; width:100%; justify-content:space-between; border-top:1px solid var(--rule); padding-top:12px }
-.training-open span,.training-ai span { font-size:1.4em; line-height:1 }
+.training-open span { font-size:1.4em; line-height:1 }
 .training-grid .training-ai { background:var(--paper) }
 .training-ai img { mix-blend-mode:multiply }
 .training-grid .training-card:is(:hover,:focus-visible) { border-color:var(--red); color:var(--ink) }

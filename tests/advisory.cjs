@@ -67,6 +67,9 @@ const fs = require('node:fs');
     }
    }
   }
+  await p.goto(base+'education.html');
+  await p.selectOption('#skill','nego');
+  assert.match(await p.locator('#recommend a').first().innerText(),/NEGO/);
   await p.goto(base+'#nego');
   await p.waitForURL('**/programs/nego/**');
   console.log(errors);assert.deepEqual(errors,[]);

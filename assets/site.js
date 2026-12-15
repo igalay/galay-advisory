@@ -159,7 +159,7 @@ if (skill) {
     if (!program) return;
     const anchor = document.createElement('a');
     anchor.href = program.href;
-    anchor.textContent = program.innerText.split('\n')[0].trim()+' →';
+    anchor.textContent = (program.querySelector('strong')?.textContent || program.innerText.split('\n')[0]).trim()+' →';
     const exercises = {
       executive4k:'Разделите решения по уровням полномочий на примере своего отдела.',
       menedzher4k:'Поставьте задачу и согласуйте с сотрудником критерии результата.',
