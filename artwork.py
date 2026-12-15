@@ -100,7 +100,7 @@ def decorate(text, path, out, prefix):
     if key == 'contact':
         return insert('<aside class="ask-platon">','letter-print',False)
     if key == 'about':
-        return insert('Направления GALAY ADVISORY', 'chapter-print',lazy=True)
+        return insert('<!-- directions-art -->', 'chapter-print',lazy=True)
     if key in ('report','restaurant'):
         return insert('</h2><div><p>', 'case-print',False,True)
     if key == 'projects':
