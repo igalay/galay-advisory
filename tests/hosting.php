@@ -36,3 +36,64 @@ check(count($out)===8);
 check($out[6][0]==='45' && str_contains($out[6][1],'@example_user'));
 check(!str_contains($db->querySingle('SELECT data FROM dialogues'),'example_user'));
 echo "49 pages, 71 answers, courses, prices, dates and once-only forward OK\n";
+
+function sayToBot(array &$state,string $input):string {
+    [$answer,$keyboard]=dialog($input,$state,static function(){throw new Exception('Unexpected forward');});
+    check(mb_strlen($answer)<3000 && count($keyboard)>0);
+    return $answer;
+}
+check(count($kb['services'])===21);
+foreach($kb['services'] as $id=>$item){
+    $state=[];
+    check(str_contains(sayToBot($state,$item['title']),'https://igalay.com/#'.$id));
+    $price=sayToBot($state,'А сколько стоит?');
+    check($state['service']===$id);
+    if(str_contains($item['price']??'','BYN'))check(str_contains($price,$item['price']));
+    else check(!str_contains($price,'BYN'));
+    sayToBot($state,'Оставить заявку');
+    sayToBot($state,'Обсудим на следующей неделе');
+    check(str_contains(sayToBot($state,'@example_user'),$item['title']));
+    sayToBot($state,'Отмена');
+    check(!isset($state['contact']));
+}
+foreach($kb['goals'] as [$goal,$question,$options]){
+    foreach($options as [$key,$problem]){
+        $state=[];
+        sayToBot($state,'Подобрать решение');
+        check(str_contains(sayToBot($state,$goal),$question));
+        sayToBot($state,$problem);
+        check(($state['service']??null)===$key || isset($state['options']) && in_array($key,['education','training','personal']));
+    }
+}
+foreach([
+ 'хочу обучиться менеджменту|лучше ставить задачи'=>'manager',
+ 'хочу обучиться менеджменту|дать самостоятельность'=>'executive',
+ 'GALAY AI|для себя|настроить на телефоне'=>'basic',
+ 'хочу обучить 5 сотрудников ИИ'=>'team',
+ 'ИИ для команды|10 человек'=>'practicum',
+ 'CRM теряет сделки'=>'sales',
+ 'тренинг по продажам'=>'selling',
+ 'продавцы дают скидки'=>'nego',
+ 'хочу внедрить управленческий учет'=>'finance',
+ 'Деньги застряли на складе'=>'inventory',
+ 'нужна стратегическая сессия'=>'strategy',
+ 'Автоматизировать отчеты'=>'pilot',
+ 'Что автоматизировать в компании'=>'audit',
+ 'пилот готов, нужна интеграция'=>'launch',
+ 'Сколько стоит личная консультация по ИИ'=>'consultation',
+ 'ИИ для себя|нужны шаблоны писем'=>'lux',
+ 'ИИ для себя|хочу помощника по расписанию'=>'first',
+ 'хочу обучить команду сервису'=>'service',
+ 'как давать обратную связь'=>'feedback',
+ 'новые идеи для продукта'=>'creative',
+ 'нужен временный директор'=>'interim'
+] as $conversation=>$id){
+    $state=[];
+    foreach(explode('|',$conversation) as $line)$reply=sayToBot($state,$line);
+    if(($state['service']??null)!==$id)throw new Exception($conversation.': '.$reply);
+}
+$state=[];
+sayToBot($state,'ИИ для команды');
+sayToBot($state,'а если нас 15?');
+check(!str_contains(sayToBot($state,'Стоимость'),'7 990'));
+echo "21 services, 18 choices, requests, natural queries and oversized team OK\n";

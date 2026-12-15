@@ -125,8 +125,9 @@ function consult(string $value,string &$page): string {
     return 'Расскажите, пожалуйста, какой результат нужен и для кого. Если хотите обсудить задачу с Евгением лично, нажмите «Оставить заявку».';
 }
 
+// CATALOGUE
 function dialog(string $value,array &$state,callable $forward): array {
-    $menu=[['Консалтинг','Обучение','GALAY AI'],['Финансовый контроль','Оставить заявку']];
+    $menu=mainKeys();
     $cancel=[['Отмена']];
     $confirm='Подтверждаю отправку';
     $controls=[[$confirm],['Изменить заявку','Отмена']];
@@ -134,15 +135,19 @@ function dialog(string $value,array &$state,callable $forward): array {
     $state['page']??='';
     if(in_array($q,['отмена','cancel','start','reset','меню'],true)){
         $active=isset($state['step']);$state=['page'=>''];
-        return [$active?'Черновик удалён. Заявка не отправлена.':consult('start',$state['page']),$menu];
+        return [$active?'Черновик удалён. Заявка не отправлена.':'Здравствуйте! Ваш ИИндивидуальный менеджер Платон на связи. Опишите, что хотите изменить, или нажмите «Подобрать решение». Например, «продажи растут, а денег нет».',$menu];
     }
     if(in_array($q,['оставить заявку','изменить заявку','request','записаться','хочу записаться'],true)){
-        $state=['page'=>$state['page'],'step'=>'task'];
+        $state=array_intersect_key($state,array_flip(['page','service']))+['step'=>'task'];
+        if(isset($state['service'])){
+            $item=knowledge()['services'][$state['service']];
+            return ['Вы выбрали «'.$item['title'].'». '.nextQuestion($state['service']).' Не присылайте конфиденциальные данные.',$cancel];
+        }
         return ['Опишите задачу одним сообщением. Для тренинга укажите название, дату и число участников. Не присылайте конфиденциальные сведения или чужие контакты.',$cancel];
     }
     if(!isset($state['step'])){
         if($value===$confirm)return ['Нет активной заявки. Выберите «Оставить заявку».',$menu];
-        return [consult($value,$state['page']),$menu];
+        return recommend($value,$state);
     }
     if($state['step']==='task'){
         if(mb_strlen($value)<5 || mb_strlen($value)>1000 || $value===$confirm)return ['Опишите задачу в пределах 5–1000 символов.',$cancel];
@@ -156,7 +161,8 @@ function dialog(string $value,array &$state,callable $forward): array {
         $state['contact']=$value;$state['step']='confirm';
     }
     $summary=$state['task']."\n\nКонтакт для ответа — ".$state['contact'];
-    if($state['page'])$summary.="\nРаздел — ".knowledge()['pages'][$state['page']]['title'];
+    if(isset($state['service']))$summary.="\nУслуга — ".serviceName($state['service']);
+    elseif($state['page'])$summary.="\nРаздел — ".knowledge()['pages'][$state['page']]['title'];
     if($value!==$confirm)return ["Проверьте заявку\n\n".$summary."\n\nПодтверждая отправку, вы соглашаетесь передать эти данные Евгению через Telegram для ответа по заявке. https://ai.igalay.com/privacy.html",$controls];
     try{$forward("Заявка через Платона\n\n".$summary);}
     catch(Throwable $e){return ['Не удалось подтвердить отправку. Уточните статус по номеру +375 29 692 0617. Повтор может создать копию.',$controls];}
