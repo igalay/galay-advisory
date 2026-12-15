@@ -40,7 +40,7 @@ function consult(string $value,string &$page): string {
     $has=static fn(string $pattern)=>preg_match('~'.$pattern.'~u',$q)===1;
     if($has('^(start|help|привет|меню|здравствуйте|добрый день|начать|reset)( |$)') && count(explode(' ',$q))<=2){
         $page='';
-        return 'Здравствуйте! Я Платон, ваш персональный ИИ-менеджер. Помогу выбрать тренинг, обсудить задачу для консалтинга или найти применение ИИ в вашей работе. С чего начнём?';
+        return 'Платон — ваш ИИндивидуальный помощник. Помогу выбрать тренинг, обсудить задачу для консалтинга или найти применение ИИ в вашей работе. С чего начнём?';
     }
     if(isset($kb['faq'][$q])){
         $matches=$kb['faq'][$q];$page=isset($matches[$page])?$page:array_key_first($matches);
@@ -135,7 +135,7 @@ function dialog(string $value,array &$state,callable $forward): array {
     $state['page']??='';
     if(in_array($q,['отмена','cancel','start','reset','меню'],true)){
         $active=isset($state['step']);$state=['page'=>''];
-        return [$active?'Черновик удалён. Заявка не отправлена.':'Здравствуйте! Ваш ИИндивидуальный менеджер Платон на связи. Опишите, что хотите изменить, или нажмите «Подобрать решение». Например, «продажи растут, а денег нет».',$menu];
+        return [$active?'Черновик удалён. Заявка не отправлена.':'Платон — ваш ИИндивидуальный помощник. Опишите, что хотите изменить, или нажмите «Подобрать решение». Например, «продажи растут, а денег нет».',$menu];
     }
     if(in_array($q,['оставить заявку','изменить заявку','request','записаться','хочу записаться'],true)){
         $state=array_intersect_key($state,array_flip(['page','service']))+['step'=>'task'];

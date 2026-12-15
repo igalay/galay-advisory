@@ -142,6 +142,6 @@ def assistant(path, prefix, title):
     question, tip, link, action = routes.get(path,default)
     url = link if link.startswith('#') else prefix+link
     return (f'<aside class="platon-guide" aria-label="Подсказка Платона"><img src="{prefix}assets/platon.svg" width="84" height="82" alt="" loading="lazy">'
-            f'<div><p>Платон · ваш ИИ-менеджер</p><details><summary>{escape(question)}</summary><div><p>{escape(tip)}</p>'
+            f'<div><p><strong>Платон — ваш ИИндивидуальный помощник</strong></p><details><summary>{escape(question)}</summary><div><p>{escape(tip)}</p>'
             f'<a href="{url}">{action} →</a></div></details></div>'
             '<a href="https://t.me/galayaibot" target="_blank" rel="noopener">Спросить в Telegram ↗</a></aside>')

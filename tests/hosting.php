@@ -97,3 +97,6 @@ sayToBot($state,'ИИ для команды');
 sayToBot($state,'а если нас 15?');
 check(!str_contains(sayToBot($state,'Стоимость'),'7 990'));
 echo "21 services, 18 choices, requests, natural queries and oversized team OK\n";
+
+$state=[];
+check(str_starts_with(sayToBot($state,'/start'),'Платон — ваш ИИндивидуальный помощник'));
