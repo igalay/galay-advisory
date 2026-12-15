@@ -224,8 +224,9 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
     if slug in notes:
         schema['@graph'].append({'@type':'Article','headline':notes[slug]['title'],
                                   'author':{'@id':organization['@id']},'url':url})
-    text = artwork.decorate(text, path, out, prefix)
-    text = text.replace('</main>', artwork.assistant(path, prefix, title)+'</main>', 1)
+    if path != "index.html":
+        text = artwork.decorate(text, path, out, prefix)
+        text = text.replace('</main>', artwork.assistant(path, prefix, title)+'</main>', 1)
     tags = [f'<link rel="stylesheet" href="{prefix}assets/practice.css">',
             f'<link rel="stylesheet" href="{prefix}assets/type.css">',
             f'<link rel="canonical" href="{url}">',
@@ -244,14 +245,13 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
     if path in ('index.html','projects.html','restaurant.html','alterini.html','report.html'):
         tags.append('<link rel="stylesheet" href="assets/projects.css">')
     if path == 'index.html':
-        tags.extend(['<link rel="stylesheet" href="assets/home.css">',
-                     '<script defer src="assets/home.js"></script>'])
-        tags.append('<link rel="preload" href="assets/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>')
-    tags.append(f'<link rel="stylesheet" href="{prefix}assets/interaction.css">')
-    offers_css = 'offers.css?v=20' if path == 'ai.html' else 'offers.css'
-    tags.append(f'<link rel="stylesheet" href="{prefix}assets/{offers_css}">')
-    if 'spot-art' in text or 'platon-guide' in text:
-        tags.append(f'<link rel="stylesheet" href="{prefix}assets/art.css">')
+        tags = [tag for tag in tags if 'rel="stylesheet"' not in tag]
+    else:
+        tags.append(f'<link rel="stylesheet" href="{prefix}assets/interaction.css">')
+        offers_css = 'offers.css?v=20' if path == 'ai.html' else 'offers.css'
+        tags.append(f'<link rel="stylesheet" href="{prefix}assets/{offers_css}">')
+        if 'spot-art' in text or 'platon-guide' in text:
+            tags.append(f'<link rel="stylesheet" href="{prefix}assets/art.css">')
     text = text.replace('</head>','\n'.join(tags)+'</head>')
     # Reserve mobile navigation and media geometry before deferred scripts run.
     text = text.replace('<meta charset="utf-8">','<meta charset="utf-8"><script>document.documentElement.classList.add("js")</script>',1)

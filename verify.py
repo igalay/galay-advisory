@@ -97,7 +97,15 @@ for file in root.rglob('*.html'):
     if file.parent.parent != root or file.parent.name != 'ai':
         if file!=root/'index.html':
             assert any(g['@type']=='BreadcrumbList' for g in graph)
-    assert 'assets/practice.css' in source
+    if file == root/'index.html':
+        assert 'assets/advisory-v21.css' in source
+        routes = (root/'assets/advisory-v21.js').read_text()
+        import re
+        for name in ('pageTitles','services','stories'):
+            block = routes.split('const '+name+' = {',1)[1].split('\n};',1)[0]
+            doc.ids.update(re.findall(r"^  '?([a-z0-9-]+)'?:", block, re.M))
+    else:
+        assert 'assets/practice.css' in source
     assert 'data-open-group' not in source and '#calendar' not in source
     assert 'download="GALAY-Advisory.pdf"' in source,file
     assert ('noindex' in doc.meta['robots']) != live
