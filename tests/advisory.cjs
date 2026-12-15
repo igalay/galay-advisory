@@ -34,8 +34,10 @@ const fs = require('node:fs');
   }
   await p.fill('#search','хочу обучиться менеджменту');
   assert.equal(await p.locator('#manager').count(),1);
-  await p.click('#manager summary');
-  await p.click('#manager .button');
+  await p.click('#manager strong');
+  assert(p.url().includes('/programs/menedzher4k/'));
+  await p.click('.card-footer .btn[data-topic]');
+
   assert.equal(await p.inputValue('[name=topic]'),new URL(p.url()).searchParams.get('topic'));
   for(const width of [320,375,390,430,768,781,960,970,1024,1121,1241,1440]){
    await p.setViewportSize({width,height:900});
@@ -48,6 +50,25 @@ const fs = require('node:fs');
    assert.equal(p.url(),base+'about.html#founder');
    assert(await p.locator('#founder').isVisible());
   }
+  for(const width of [390,1440]){
+   await p.setViewportSize({width,height:900});
+   for(const entry of ['#education','education.html']){
+    for(let i=0;i<7;i++){
+     await p.goto(base+entry);
+     const links=p.locator('#programs a[data-course]');
+     assert.equal(await links.count(),7);
+     const link=links.nth(i);
+     const target=await link.evaluate(a=>a.href);
+     assert(target.includes('/programs/'));
+     assert(await link.locator('.training-open').isVisible());
+     await link.locator('strong').click();
+     assert.equal(p.url(),target);
+     assert(await p.locator('h1').isVisible());
+    }
+   }
+  }
+  await p.goto(base+'#nego');
+  await p.waitForURL('**/programs/nego/**');
   console.log(errors);assert.deepEqual(errors,[]);
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -76,6 +76,11 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
         if marker in text:
             text=text.replace(marker,ai_offers.render(group=='business',path.startswith('ai/'),path==f'ai/{group}.html'))
     if path == 'education.html':
+        # The same seven native links serve search, the landing page and the standalone directory.
+        directory = (root/'index.html').read_text().split('<div class="training-grid programs">',1)[1].split('</div>',1)[0]
+        assert directory.count('data-course=') == 7
+        directory = directory.replace('href="#training"', 'href="./#training"' if args.production else 'href="index.html#training"')
+        text = text.replace('<!-- shared-training-grid -->','<div class="training-grid programs">'+directory+'</div>')
         topics = {
             'feedback':('Развитие сотрудников','Как научить взрослого новому навыку','Что делать, если после тренинга руководитель по-прежнему исправляет отчёты за сотрудников.'),
             'creativenost':('Клиентский опыт','Как помочь покупателю у полки','Что можно узнать о товаре со смартфона и как проверить, стало ли проще выбирать.'),
@@ -257,6 +262,8 @@ for page in sorted(pages + [root/slug/'index.html' for slug in notes]):
     text = text.replace('</head>','\n'.join(tags)+'</head>')
     if path != "index.html":
         text=layout.render(text,frame,path,prefix,args.production)
+    if path == 'education.html':
+        text=text.replace('</head>','<link rel="stylesheet" href="assets/training-29.css"></head>')
     # Reserve mobile navigation and media geometry before deferred scripts run.
     text = text.replace('<meta charset="utf-8">','<meta charset="utf-8"><script>document.documentElement.classList.add("js")</script>',1)
     sizes = {'mark.png':(222,264),'education-transparent.png':(142,180),'ai.svg':(282,278),

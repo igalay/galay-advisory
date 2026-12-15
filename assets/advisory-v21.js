@@ -254,13 +254,12 @@ const pageTitles = {
   catalog: 'Услуги и форматы'
 };
 const pageAnchors = {
-  goals: 'home', founder: 'home', projects: 'home', exercise: 'education',
+  programs: 'education', goals: 'home', founder: 'home', projects: 'home', exercise: 'education',
   cases: 'ai', practice: 'training', example: 'personal', calculator: 'ai'
 };
 const aliases = {business:'ai', agents:'ai', plans:'personal', work:'projects', directions:'home', experience:'founder'};
 const serviceTitles = {
   consulting: 'С чем нужна помощь?',
-  education: 'Выберите навык',
   ai: 'С какого этапа начать?',
   training: 'Форматы и стоимость',
   personal: 'Варианты и цены',
@@ -353,7 +352,7 @@ function showGoals() {
     panel.innerHTML = '<h3>' + question + '</h3>';
     for (const [id, problem] of choices) {
       const choice = document.createElement('a');
-      choice.href = '#' + id;
+      choice.href = programLink(id)?.href || '#' + id;
       const title = services[id]?.title || groups[id];
       choice.innerHTML = '<span>' + problem + '</span><strong>' + title + arrow + '</strong>';
       panel.append(choice);
@@ -386,9 +385,8 @@ function renderService(id) {
   entry.className = 'service';
   const label = data.brand || '';
   const price = data.price || 'По запросу';
-  const fee = data.group === 'education' ? 'Цена зависит от формата и числа участников. Укажите город, даты и состав группы.' :
-    'Объём работ, сроки и стоимость согласуем до старта.';
-  const detailLabel = data.group === 'education' ? 'Полная программа' : 'Подробнее об услуге';
+  const fee = 'Объём работ, сроки и стоимость согласуем до старта.';
+  const detailLabel = 'Подробнее об услуге';
   entry.innerHTML = `
     <summary>
       <span class="service-main"><strong>${data.title}</strong><small>${label}</small></span>
@@ -399,7 +397,7 @@ function renderService(id) {
       <div><h3>Как работаем</h3><p>${data.work}</p></div>
       <div><h3>Что получите</h3><p>${data.result}</p></div>
       <div class="service-actions">
-        <a class="button black">${data.group === 'education' ? 'Запросить программу и цену' : 'Получить предложение'} ${arrow}</a>
+        <a class="button black">Получить предложение ${arrow}</a>
         ${extraLink([detailLabel,data.url])}
         ${data.tool ? extraLink(data.tool) : ''}
       </div>
@@ -424,15 +422,8 @@ function matchesSearch(data, query) {
     return words.some(candidate => candidate.startsWith(prefix));
   });
 }
-function selectSkill(filter) {
-  for (const button of byId('skills').querySelectorAll('button')) {
-    button.setAttribute('aria-pressed',button.dataset.skill === filter);
-  }
-  const selected = filter.split(' ');
-  for (const service of byId('list').children) {
-    service.hidden = filter !== 'all' && !selected.includes(service.id);
-  }
-  refreshContacts();
+function programLink(id) {
+  return document.querySelector('#programs [data-course="' + CSS.escape(id) + '"]');
 }
 function renderList() {
   const list = byId('list');
@@ -441,7 +432,7 @@ function renderList() {
   const query = catalog ? normalize(byId('search').value).split(' ').filter(word => word && !['я','мы','нам','мне','хочу','хотим','нужно','надо','как','для','по','в','на','и'].includes(word))
     .map(word => /^(обучиться|научиться|обучить)$/.test(word) ? 'обучение' : word) : [];
   let count = 0;
-  let previousGroup;
+  let previousGroup, courses;
   for (const [id,data] of Object.entries(services)) {
     if (catalog) {
       const direction = aiPages.includes(data.group) ? 'ai' : data.group;
@@ -452,13 +443,23 @@ function renderList() {
         heading.className = 'eyebrow';
         heading.textContent = groups[data.group];
         list.append(heading);
+        if (data.group === 'education') {
+          courses = document.createElement('div');
+          courses.className = 'training-grid';
+          list.append(courses);
+        }
         previousGroup = data.group;
       }
     } else if (data.group !== currentPage) continue;
-    list.append(renderService(id));
+    if (data.group === 'education') {
+      if (!catalog) continue;
+      const card = programLink(id).cloneNode(true);
+      card.id = id;
+      card.classList.add('service');
+      courses.append(card);
+    } else list.append(renderService(id));
     count++;
   }
-  if (currentPage === 'education') selectSkill('all');
   if (catalog) {
     refreshContacts();
     byId('count').textContent = count ? 'Найдено услуг — ' + count : 'Совпадений нет. Попробуйте другое слово или расскажите Евгению о задаче.';
@@ -482,10 +483,6 @@ function setupSearch() {
     byId('filters').append(button);
   }
   byId('search').addEventListener('input',renderList);
-  byId('skills').addEventListener('click',event => {
-    const button = event.target.closest('button');
-    if (button) selectSkill(button.dataset.skill);
-  });
   byId('list').addEventListener('click',event => {
     if (event.target.id !== 'reset-search') return;
     byId('search').value = '';
@@ -554,7 +551,10 @@ function route() {
   else if (['main','contact','services','faq'].includes(target)) page = currentPage || 'home';
   renderPage(page);
   if (service) {
-    if (byId(target).hidden) selectSkill('all');
+    if (service.group === 'education') {
+      location.replace(programLink(target).href);
+      return;
+    }
     byId(target).open = true;
   }
   const section = !isPage && target ? byId(target) : null;

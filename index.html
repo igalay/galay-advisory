@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#faf9f5">
   <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="assets/advisory-v21.css?v=22">
+<link rel="stylesheet" href="assets/training-29.css">
 </head>
 <body>
   <a class="skip" href="#main">К содержанию</a>
@@ -114,7 +115,10 @@
       <div>
         <h2 class="page-heading">Корпоративное<br><em>обучение</em></h2>
         <p>Продавцы научатся защищать цену, руководители — передавать задачи без постоянных переделок. Выберите одну из&nbsp;семи программ Евгения Галая под задачу вашей команды.</p>
-        <a class="text-action" href="#exercise">Попробовать упражнение <span class="arrow down" aria-hidden="true"></span></a>
+        <div class="actions">
+          <a class="button red" href="#programs">Все программы <span class="arrow down" aria-hidden="true"></span></a>
+          <a class="text-action" href="contact.html?from=education&amp;topic=Корпоративное+обучение">Заказать тренинг <span class="arrow ne" aria-hidden="true"></span></a>
+        </div>
       </div>
       <img src="assets/art/education.webp" width="840" height="560" alt="">
     </section>
@@ -183,24 +187,78 @@
       <img src="assets/art/sup-787.svg" width="600" height="400" alt="">
     </section>
 
-    <section class="wrap listing" data-page="consulting education ai training personal catalog" id="services" hidden>
+    <section class="wrap training-directory" data-page="education" id="programs" hidden>
+      <h2>Все программы</h2>
+      <div class="training-grid programs">
+<a class="training-card" data-course="executive" href="programs/executive4k/">
+  <img src="assets/p-1.svg" alt="" width="746" height="402" loading="lazy">
+  <span class="training-format">3 дня</span>
+  <strong>EXECUTIVE4K</strong>
+  <span class="training-topic">Управление командой</span>
+  <span class="training-open">Открыть программу <span aria-hidden="true">→</span></span>
+</a>
+<a class="training-card" data-course="manager" href="programs/menedzher4k/">
+  <img src="assets/p-2.svg" alt="" width="746" height="402" loading="lazy">
+  <span class="training-format">онлайн · 14 занятий</span>
+  <strong>МЕНЕДЖЕР4К</strong>
+  <span class="training-topic">Планирование и делегирование</span>
+  <span class="training-open">Открыть программу <span aria-hidden="true">→</span></span>
+</a>
+<a class="training-card" data-course="nego" href="programs/nego/">
+  <img src="assets/p-3.svg" alt="" width="746" height="402" loading="lazy">
+  <span class="training-format">20 часов</span>
+  <strong>NEGO</strong>
+  <span class="training-topic">Переговоры и защита цены</span>
+  <span class="training-open">Открыть программу <span aria-hidden="true">→</span></span>
+</a>
+<a class="training-card" data-course="selling" href="programs/prodazhi-eto-sex/">
+  <img src="assets/p-4.svg" alt="" width="746" height="402" loading="lazy">
+  <span class="training-format">онлайн · 24 часа</span>
+  <strong>ПРОДАЖИ — ЭТО SEX</strong>
+  <span class="training-topic">Продажи и работа с возражениями</span>
+  <span class="training-open">Открыть программу <span aria-hidden="true">→</span></span>
+</a>
+<a class="training-card" data-course="creative" href="programs/creativenost/">
+  <img src="assets/p-5.svg" alt="" width="746" height="402" loading="lazy">
+  <span class="training-format">20 часов</span>
+  <strong>CREATIVEНОСТЬ</strong>
+  <span class="training-topic">Поиск идей для продукта</span>
+  <span class="training-open">Открыть программу <span aria-hidden="true">→</span></span>
+</a>
+<a class="training-card" data-course="service" href="programs/iskrennij-servis/">
+  <img src="assets/p-6.svg" alt="" width="746" height="402" loading="lazy">
+  <span class="training-format">20 часов</span>
+  <strong>ИСКРЕННИЙ СЕРВИС</strong>
+  <span class="training-topic">Работа с жалобами</span>
+  <span class="training-open">Открыть программу <span aria-hidden="true">→</span></span>
+</a>
+<a class="training-card" data-course="feedback" href="programs/feedback/">
+  <img src="assets/p-7.svg" alt="" width="746" height="402" loading="lazy">
+  <span class="training-format">2 дня</span>
+  <strong>FEEDBACK</strong>
+  <span class="training-topic">Обратная связь</span>
+  <span class="training-open">Открыть программу <span aria-hidden="true">→</span></span>
+</a>
+<a class="training-card training-ai" href="#training">
+  <img src="assets/art/ai.webp" alt="" width="840" height="560" loading="lazy">
+  <span class="training-format">Два формата</span>
+  <strong>GALAY AI</strong>
+  <span class="training-topic">Работа с ИИ для команды</span>
+  <span class="training-open">Сравнить форматы <span aria-hidden="true">→</span></span>
+</a>
+</div>
+    </section>
+    <section class="wrap listing" data-page="consulting ai training personal catalog" id="services" hidden>
       <h2 class="page-heading" id="catalog-title" data-page="catalog" hidden>Услуги и форматы</h2>
-      <h2 id="listing-title" data-page="consulting education ai training personal">Все услуги</h2>
+      <h2 id="listing-title" data-page="consulting ai training personal">Все услуги</h2>
       <div class="finder" data-page="catalog" hidden>
         <label for="search">Найти услугу или программу</label>
         <div class="search-box"><span class="lens" aria-hidden="true"></span><input id="search" type="search" autocomplete="off" placeholder="Например, закупки, NEGO или ИИ"></div>
         <div id="filters" aria-label="Направление" role="group"></div>
         <p id="count" role="status"></p>
       </div>
-      <div id="skills" role="group" aria-label="Темы обучения" data-page="education" hidden>
-        <button type="button" aria-pressed="true" data-skill="all">Все программы</button>
-        <button type="button" aria-pressed="false" data-skill="executive manager feedback">Управление</button>
-        <button type="button" aria-pressed="false" data-skill="nego selling service">Продажи и сервис</button>
-        <button type="button" aria-pressed="false" data-skill="creative">Идеи для продукта</button>
-        <a href="#training">Работа с ИИ <span aria-hidden="true" class="arrow ne"></span></a>
-      </div>
       <div id="list"></div>
-      <a href="#catalog" class="text-action browse" data-page="consulting education ai training personal">Услуги и форматы <span class="arrow" aria-hidden="true"></span></a>
+      <a href="#catalog" class="text-action browse" data-page="consulting ai training personal">Услуги и форматы <span class="arrow" aria-hidden="true"></span></a>
     </section>
     <section class="wrap companies" data-page="education" hidden>
       <h2>Сотрудники этих компаний учились у Евгения</h2>
@@ -220,7 +278,7 @@
         <p>Попробуйте выяснить, почему клиент назвал эту цифру и на каких условиях он готов оформить заказ.</p>
         <details><summary>Посмотреть вариант ответа</summary><p>«У вас есть ограничение по бюджету на эту поставку или вы сравниваете нас с другим предложением? Если важна цена за штуку, давайте обсудим объём заказа».</p></details>
         <p>На занятии участники меняются ролями. После тренинга руководитель может послушать реальный звонок и проверить, выяснил ли менеджер причину просьбы о скидке.</p>
-        <a class="text-action" href="#nego">Программа NEGO <span class="arrow" aria-hidden="true"></span></a>
+        <a class="text-action" href="programs/nego/">Открыть программу NEGO <span class="arrow" aria-hidden="true"></span></a>
       </div>
     </section>
     <section class="wrap demo" data-page="consulting" hidden>
@@ -332,6 +390,6 @@
       </form>
     </div>
   </dialog>
-<script src="assets/advisory-v21.js"></script>
+<script src="assets/advisory-v21.js?v=29"></script>
 </body>
 </html>
