@@ -10,6 +10,8 @@ foreach($kb['faq'] as $question=>$matches){
     }
 }
 check($n===71);
+$context='';
+check(str_contains(consult('Стоимость персональной консультации по ИИ',$context),'600 BYN в час'));
 $page='';
 check(str_contains(consult('Проекты',$page),'ALTERINI') && $page==='projects.html');
 check(str_contains(consult('Расскажи про Alterini',$page),'торговую марку') && $page==='alterini.html');

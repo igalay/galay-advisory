@@ -34,9 +34,9 @@ def render(team=False, nested=False, detail=False):
 <ul>{bullets}</ul><a class="pick" href="{prefix}contact.html" data-service="GALAY AI — {name}">{action}</a></article>'''
     html+='</div>'
     if not team:
-        html+=f'''<div class="solo" id="consultation"><div><h3>Личная консультация</h3>
-<p>За 60–90 минут разберём вашу задачу и выберем инструменты. Настройку вы выполните самостоятельно. Консультация оплачивается отдельно.</p></div>
-<div><strong class="price">400 BYN</strong><a class="pick" data-service="GALAY AI — Личная консультация, 400 BYN" href="{prefix}contact.html">Записаться на консультацию</a></div></div>'''
+        html+=f'''<div class="solo" id="consultation"><div><h3>Персональная консультация</h3>
+<p>Разберём вашу задачу, выберем инструменты и составим план самостоятельной настройки.</p></div>
+<div><strong class="price">600 BYN в час</strong><a class="pick" data-service="GALAY AI — Персональная консультация, 600 BYN в час" href="{prefix}contact.html">Записаться на консультацию</a></div></div>'''
     if not detail:
         path=('' if nested else 'ai/')+('business' if team else 'personal')+'.html'
         label='Программы для команд и этапы внедрения' if team else 'Сравнить услуги и условия поддержки'

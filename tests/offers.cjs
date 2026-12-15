@@ -12,11 +12,13 @@ const assert=require('node:assert/strict');
   });
   for(const width of [375,1440]){
    await p.setViewportSize({width,height:880});
-   for(const [file,count] of [['ai.html',7],['ai/index.html',7],['ai/personal.html',4],['ai/business.html',3],['finance.html',2]]){
+   for(const [file,count] of [['ai.html',12],['ai/index.html',7],['ai/personal.html',4],['ai/business.html',3],['finance.html',2]]){
     await p.goto(base+file);
     const buttons=p.locator('main a[data-service],main a[data-topic]');
     assert.equal(await buttons.count(),count,file);
     if(await p.locator('.solo').count()){
+     assert.equal(await p.locator('.solo .price').innerText(),'600 BYN в час');
+     assert.match(await p.locator('.solo .pick').getAttribute('data-service'),/600 BYN в час/);
      const center=async q=>{const box=await p.locator(q).boundingBox();return box.x+box.width/2};
      assert(Math.abs(await center('.solo .price')-await center('.solo .pick'))<1);
     }

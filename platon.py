@@ -72,7 +72,9 @@ def library():
         if path.name in ('personal.html','business.html'):
             prices = [clean(n)+' — '+clean(v) for n,v in re.findall(r'<h3>([^<]+)</h3><strong class="price">([^<]+)</strong>',html)]
             if path.name=='personal.html':
-                prices.append('Личная консультация — 400 BYN')
+                solo = re.search(r'id="consultation".*?<h3>([^<]+)</h3>.*?<strong class="price">([^<]+)</strong>', html, re.S)
+                if solo:
+                    prices.append(clean(solo[1])+' — '+clean(solo[2]))
         else:
             prices += [clean(t) for t in re.findall(r'<h2[^>]*>(.*?)</h2>',html,re.S) if 'BYN' in t]
         if not prices:
@@ -157,6 +159,9 @@ def answer(text, previous=''):
         return exact[key]+'\n'+SITE+key.removesuffix('index.html'),key
     if has('оставить заявку|записаться|связаться|телефон|контакты|поговорить с евген'):
         return 'Опишите задачу и оставьте контакт в форме. Евгений получит заявку в Telegram.\n'+SITE+'contact.html\nМожно позвонить по номеру +375 29 692 0617.',previous
+    if has('консультац') and has(r'персональн|личн|индивидуальн|\b(ии|ai)\b|нейросет'):
+        path='ai/personal.html'
+        return library()[path][1][-1]+'. Разберём вашу задачу и подберём инструменты.\n'+SITE+path+'#consultation',path
     if has('управленческ.{1,5}учет|финансов.{1,6}контрол|кассов.{1,6}разрыв|платежн.{1,6}календар'):
         return ADVICE['finance.html']+'\n'+SITE+'finance.html','finance.html'
     if has('текуч|удержать сотрудник'):

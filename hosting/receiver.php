@@ -47,6 +47,11 @@ function consult(string $value,string &$page): string {
         return $matches[$page];
     }
     if($has('контакт|позвонить|телефон|как связаться'))return 'Евгений Галай · +375 29 692 0617. Можно также нажать «Оставить заявку» прямо здесь.';
+    if($has('консультац') && $has('персональн|личн|индивидуальн|\b(ии|ai)\b|нейросет')){
+        $page='ai/personal.html';
+        $prices=$pages[$page]['prices'];
+        return end($prices).". Разберём вашу задачу и подберём инструменты.\nhttps://igalay.com/ai/personal.html#consultation";
+    }
     if($has('управленческ.{1,5}учет|финансов.{1,6}контрол|кассов.{1,6}разрыв|платежн.{1,6}календар')){
         $page='finance.html';
         return $pages[$page]['body'];

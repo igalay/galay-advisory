@@ -10,6 +10,7 @@ import inquiry
 import platon
 
 lib=platon.library()
+assert '600 BYN в час' in platon.answer('Персональная консультация по ИИ')[0]
 assert len(lib)==49 and sum(f for ps,_ in lib.values() for _,_,f in ps)==71
 for slug,(name,_) in platon.COURSES.items():
     path='programs/'+slug+'/index.html'
